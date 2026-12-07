@@ -1,5 +1,25 @@
 # Poke-Switch
 
+<!-- BOOK-NAV-START -->
+## Contents
+
+| Chapter | Type |
+|---|---|
+| 01 · [Open the website](#open-the-website) | Chapter |
+| 02 · [Navigate the app](#navigate-the-app) | Chapter |
+| 03 · [Project structure](#project-structure) | Chapter |
+| 04 · [Data and artwork](#data-and-artwork) | Chapter |
+| 05 · [Development checks](#development-checks) | Chapter |
+| 06 · [Disclaimer](#disclaimer) | Chapter |
+| 07 · [Engineering Audit & Handover — 2026-11-17](#engineering-audit-handover-2026-11-17) | Chapter |
+| 08 · [Confirmed findings](#confirmed-findings) | Section |
+| 09 · [Next actions](#next-actions) | Section |
+| 10 · [Examples Used](#examples-used) | Chapter |
+<!-- BOOK-NAV-END -->
+
+---
+
+
 An independent Pokémon discovery app for game discovery, the National Pokédex, a nine-region map atlas, fan projects and mobile adventures.
 
 ## Open the website
@@ -107,8 +127,3 @@ Poke-Switch is an independent fan project and is not affiliated with, endorsed b
 - Exploring the nine-region atlas and Pokédex entries
 - Browsing official mobile games and curated fan projects
 
----
-
-## Repository navigation
-
-[Alphabetical file index](FILE_INDEX.md)
