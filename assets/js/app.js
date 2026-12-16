@@ -474,7 +474,8 @@ async function openPokemon(id) {
       {label:"Shiny HOME render",kind:"SHINY HOME",src:home && home.front_shiny},
       {label:"Classic sprite",kind:"SPRITE",src:pokemon.sprites.front_default},
       {label:"Shiny sprite",kind:"SHINY SPRITE",src:pokemon.sprites.front_shiny}
-    ].filter((item,index,list)=>item.src && list.findIndex(other=>other.src===item.src)===index);
+    ].map(item=>({...item,src:safeHttpUrl(item.src)}))
+      .filter((item,index,list)=>item.src && list.findIndex(other=>other.src===item.src)===index);
     if(!gallery.length) gallery.push({label:"Official artwork",kind:"OFFICIAL ART",src:spriteUrl(id)});
     const stats=pokemon.stats.map(stat=>{
       const name=stat.stat.name.replace("special-","sp. ");
