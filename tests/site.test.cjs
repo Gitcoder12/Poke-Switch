@@ -251,7 +251,7 @@ function loadAppHelpers() {
   const sandbox = { URL };
   vm.runInNewContext(
     app.slice(start, end) +
-      "\\nthis.helpers = { safeHttpUrl, normalizeWishboard, normalizeVotedRequests, externalLink };",
+      String.fromCharCode(10) + "this.helpers = { safeHttpUrl, normalizeWishboard, normalizeVotedRequests, externalLink };",
     sandbox,
   );
   return sandbox.helpers;
