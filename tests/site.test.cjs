@@ -245,17 +245,21 @@ test("browser data bundles parse and the game catalogue loads real records", () 
 
 
 function loadAppHelpers() {
+  const escapeStart = app.indexOf("const escapeHTML =");
+  const escapeEnd = app.indexOf("\nconst safeStorage", escapeStart);
   const start = app.indexOf("function safeHttpUrl(value)");
   const end = app.indexOf("\nlet currentGameKind", start);
-  assert.ok(start >= 0 && end > start, "safe storage and URL helpers must exist");
+  assert.ok(escapeStart >= 0 && escapeEnd > escapeStart && end > start, "safe storage and URL helpers must exist");
   const sandbox = { URL };
   vm.runInNewContext(
-    app.slice(start, end) +
-      String.fromCharCode(10) + "this.helpers = { safeHttpUrl, normalizeWishboard, normalizeVotedRequests, externalLink };",
+    app.slice(escapeStart, escapeEnd) + String.fromCharCode(10) +
+      app.slice(start, end) + String.fromCharCode(10) +
+      "this.helpers = { safeHttpUrl, normalizeWishboard, normalizeVotedRequests, externalLink };",
     sandbox,
   );
   return sandbox.helpers;
 }
+
 
 test("wishboard normalizer safely recovers malformed browser storage", () => {
   const { normalizeWishboard } = loadAppHelpers();
@@ -267,7 +271,7 @@ test("wishboard normalizer safely recovers malformed browser storage", () => {
     JSON.parse(JSON.stringify(normalizeWishboard({ corrupted: true }, fallback))),
     fallback,
   );
-  assert.deepEqual(normalizeWishboard(null, null), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(normalizeWishboard(null, null))), []);
 });
 
 test("wishboard normalizer removes invalid records and duplicate IDs/titles", () => {
