@@ -43,8 +43,78 @@ function showToast(message) {
   window.clearTimeout(showToast.timer);
   showToast.timer=window.setTimeout(()=>toast.classList.remove("show"),2400);
 }
+function safeHttpUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const parsed = new URL(value.trim());
+    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) return "";
+    if (parsed.username || parsed.password) return "";
+    return parsed.href;
+  } catch (_) {
+    return "";
+  }
+}
+
 function externalLink(url,label) {
-  return '<a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(label)+' ↗</a>';
+  const safeUrl = safeHttpUrl(url);
+  if (!safeUrl) return '<span class="external-link-unavailable">'+escapeHTML(label)+'</span>';
+  return '<a href="'+escapeHTML(safeUrl)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(label)+' ↗</a>';
+}
+
+const MAX_LOCAL_REQUESTS = 200;
+const MAX_LOCAL_REQUEST_TITLE = 90;
+const MAX_LOCAL_REQUEST_ID = 80;
+const MAX_LOCAL_VOTES = 1_000_000;
+
+function normalizeWishboard(value, fallback) {
+  const candidates = Array.isArray(value) ? value : fallback;
+  if (!Array.isArray(candidates)) return [];
+
+  const normalized = [];
+  const seenIds = new Set();
+  const seenTitles = new Set();
+
+  for (const item of candidates) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    if (typeof item.id !== "string" || typeof item.title !== "string") continue;
+
+    const id = item.id.trim();
+    const title = item.title.trim();
+    if (!id || id.length > MAX_LOCAL_REQUEST_ID) continue;
+    if (title.length < 3 || title.length > MAX_LOCAL_REQUEST_TITLE) continue;
+    if (/[\\u0000-\\u001f\\u007f]/.test(id) || /[\\u0000-\\u001f\\u007f]/.test(title)) continue;
+
+    const titleKey = title.toLocaleLowerCase();
+    if (seenIds.has(id) || seenTitles.has(titleKey)) continue;
+
+    const rawVotes = item.votes;
+    const votes = Number.isSafeInteger(rawVotes)
+      ? Math.min(MAX_LOCAL_VOTES, Math.max(0, rawVotes))
+      : 0;
+
+    normalized.push({ id, title, votes });
+    seenIds.add(id);
+    seenTitles.add(titleKey);
+    if (normalized.length >= MAX_LOCAL_REQUESTS) break;
+  }
+
+  return normalized;
+}
+
+function normalizeVotedRequests(value, validRequestIds) {
+  if (!Array.isArray(value)) return new Set();
+  const normalized = [];
+  for (const id of value) {
+    if (
+      typeof id === "string" &&
+      id.length > 0 &&
+      id.length <= MAX_LOCAL_REQUEST_ID &&
+      validRequestIds.has(id)
+    ) {
+      normalized.push(id);
+    }
+  }
+  return new Set(normalized);
 }
 
 let currentGameKind="all";
@@ -226,7 +296,7 @@ function renderMobileApps() {
       '<div class="mobile-app-icon">'+escapeHTML(app.symbol)+'</div>'+
       '<h3>'+escapeHTML(app.name)+'</h3>'+
       '<p>'+escapeHTML(app.category)+'<br>'+escapeHTML(app.platform)+'</p>'+
-      '<a href="'+escapeHTML(app.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(app.note)+' ↗</a>'+
+      externalLink(app.url,app.note)+
     '</article>'
   ).join("");
 }
@@ -265,7 +335,15 @@ async function getJSON(path,ttl=7*24*60*60*1000) {
   const key=CACHE_PREFIX+path;
   if (MEMORY_CACHE.has(key)) return MEMORY_CACHE.get(key);
   const cached=safeStorage.get(key,null);
-  if (cached && cached.savedAt && Date.now()-cached.savedAt<ttl) {
+  const now = Date.now();
+  if (
+    cached &&
+    typeof cached === "object" &&
+    Number.isFinite(cached.savedAt) &&
+    cached.savedAt <= now &&
+    now - cached.savedAt < ttl &&
+    Object.prototype.hasOwnProperty.call(cached,"value")
+  ) {
     MEMORY_CACHE.set(key,cached.value);
     return cached.value;
   }
@@ -482,9 +560,14 @@ const defaultRequests=[
   {id:"wish-legends-arceus",title:"Pokémon Legends: Arceus",votes:0},
   {id:"wish-classics",title:"A classic Pokémon collection for PC",votes:0}
 ];
-let requests=safeStorage.get("poke-switch:requests",null);
-if (!Array.isArray(requests)) requests=defaultRequests.slice();
-let votedRequests=new Set(safeStorage.get("poke-switch:voted",[]));
+let requests=normalizeWishboard(
+  safeStorage.get("poke-switch:requests",null),
+  defaultRequests
+);
+let votedRequests=normalizeVotedRequests(
+  safeStorage.get("poke-switch:voted",[]),
+  new Set(requests.map(request=>request.id))
+);
 function saveRequests() {
   safeStorage.set("poke-switch:requests",requests);
   safeStorage.set("poke-switch:voted",Array.from(votedRequests));
@@ -617,14 +700,30 @@ function renderRegions() {
 function openRegion(id) {
   const region=regions.find(item=>item.id===id);
   if(!region) return;
+
   const dialog=$("#region-dialog");
   const content=$("#region-dialog-content");
-  const landmarks=region.landmarks.map(item=>'<span class="landmark-chip">'+escapeHTML(item)+'</span>').join("");
+  const sourceUrl=safeHttpUrl(region.source);
+  const imageUrl=safeHttpUrl(region.image);
+  const landmarks=(Array.isArray(region.landmarks)?region.landmarks:[])
+    .filter(item=>typeof item==="string")
+    .map(item=>'<span class="landmark-chip">'+escapeHTML(item)+'</span>')
+    .join("");
+  const sourceLink=sourceUrl
+    ? '<a href="'+escapeHTML(sourceUrl)+'" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a>'
+    : '<span class="source-unavailable">SOURCE UNAVAILABLE</span>';
+  const mapImage=imageUrl
+    ? '<img src="'+escapeHTML(imageUrl)+'" alt="'+escapeHTML(region.imageAlt)+'" decoding="async">'
+    : '<div class="empty-state">Map image unavailable.</div>';
+  const footerLink=sourceUrl
+    ? '<a class="region-source-link" href="'+escapeHTML(sourceUrl)+'" target="_blank" rel="noopener noreferrer">View map source <span>↗</span></a>'
+    : '<span class="region-source-link">Map source unavailable</span>';
+
   content.innerHTML=
     '<div class="region-dialog-layout">'+
       '<section class="region-dialog-map">'+
-        '<div class="region-dialog-map-top"><span>REGION MAP / GEN '+escapeHTML(region.generation)+'</span><a href="'+escapeHTML(region.source)+'" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></div>'+
-        '<div class="region-map-frame"><img src="'+escapeHTML(region.image)+'" alt="'+escapeHTML(region.imageAlt)+'" decoding="async"></div>'+
+        '<div class="region-dialog-map-top"><span>REGION MAP / GEN '+escapeHTML(region.generation)+'</span>'+sourceLink+'</div>'+
+        '<div class="region-map-frame">'+mapImage+'</div>'+
         '<p class="region-map-caption">'+escapeHTML(region.sourceLabel)+'</p>'+
       '</section>'+
       '<aside class="region-dialog-copy">'+
@@ -633,12 +732,12 @@ function openRegion(id) {
         '<p>'+escapeHTML(region.description)+'</p>'+
         '<div class="region-dialog-section"><b>LANDMARKS TO FIND</b><div class="landmark-list">'+landmarks+'</div></div>'+
         '<div class="region-dialog-section"><b>FEATURED GAMES</b><p>'+escapeHTML(region.games)+'</p></div>'+
-        '<a class="region-source-link" href="'+escapeHTML(region.source)+'" target="_blank" rel="noopener noreferrer">View map source <span>↗</span></a>'+
+        footerLink+
         '<p class="region-rights-note">Map artwork is owned by its respective rights holders. Source links identify the referenced map or product collection.</p>'+
       '</aside>'+
     '</div>';
   const image=$(".region-map-frame img",content);
-  image.addEventListener("error",()=>{
+  if(image) image.addEventListener("error",()=>{
     image.closest(".region-map-frame").classList.add("map-unavailable");
     image.remove();
   },{once:true});
