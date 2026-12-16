@@ -601,7 +601,7 @@ function toggleVote(id) {
     request.votes=Math.max(0,(Number(request.votes)||0)-1);
   } else {
     votedRequests.add(id);
-    request.votes=(Number(request.votes)||0)+1;
+    request.votes=Math.min(MAX_LOCAL_VOTES,(Number(request.votes)||0)+1);
   }
   saveRequests();
   renderRequests();
@@ -615,6 +615,7 @@ function initRequests() {
     if (title.length<3 || title.length>90 || /[\u0000-\u001f\u007f]/.test(title)) {showToast("Use a game title between 3 and 90 characters.");return;}
     const existing=requests.find(item=>item.title.toLowerCase()===title.toLowerCase());
     if (existing) {showToast("That request is already on your wishboard.");input.value="";return;}
+    if (requests.length>=MAX_LOCAL_REQUESTS) {showToast("This browser wishboard has reached its 200-request limit.");return;}
     requests.push({id:"wish-"+Date.now().toString(36),title,votes:0});
     saveRequests();
     renderRequests();
