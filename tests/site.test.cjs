@@ -280,7 +280,7 @@ test("wishboard normalizer removes invalid records and duplicate IDs/titles", ()
       { id: "a", title: "Valid title", votes: 2 },
       { id: "a", title: "Second title", votes: 3 },
       { id: "b", title: "valid TITLE", votes: 4 },
-      { id: "c", title: "Bad\\u0000Title", votes: 5 },
+      { id: "c", title: "Bad" + String.fromCharCode(0) + "Title", votes: 5 },
       { id: "d", title: "Another valid title", votes: "999" },
     ],
     [],
