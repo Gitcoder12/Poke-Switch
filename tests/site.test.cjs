@@ -246,7 +246,7 @@ test("browser data bundles parse and the game catalogue loads real records", () 
 
 function loadAppHelpers() {
   const start = app.indexOf("function safeHttpUrl(value)");
-  const end = app.indexOf("\nfunction showToast", start);
+  const end = app.indexOf("\nlet currentGameKind", start);
   assert.ok(start >= 0 && end > start, "safe storage and URL helpers must exist");
   const sandbox = { URL };
   vm.runInNewContext(
