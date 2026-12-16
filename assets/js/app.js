@@ -82,7 +82,7 @@ function normalizeWishboard(value, fallback) {
     const title = item.title.trim();
     if (!id || id.length > MAX_LOCAL_REQUEST_ID) continue;
     if (title.length < 3 || title.length > MAX_LOCAL_REQUEST_TITLE) continue;
-    if (/[\\u0000-\\u001f\\u007f]/.test(id) || /[\\u0000-\\u001f\\u007f]/.test(title)) continue;
+    if (/[\x00-\x1f\x7f]/.test(id) || /[\x00-\x1f\x7f]/.test(title)) continue;
 
     const titleKey = title.toLocaleLowerCase();
     if (seenIds.has(id) || seenTitles.has(titleKey)) continue;
