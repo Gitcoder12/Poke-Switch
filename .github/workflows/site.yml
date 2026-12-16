@@ -2,7 +2,7 @@ name: Poke-Switch site checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, unified]
     paths:
       - "index.html"
       - "run-local.bat"
