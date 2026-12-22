@@ -74,6 +74,32 @@ window.PokeSwitchData = Object.freeze({
   {name:"Pokémon MMO 3D",kind:"3d",type:"3D online battles",platform:"Windows · Linux",desc:"A fan-made 3D project focused on real-time Pokémon battles.",url:"https://pokemon-mmo-3d.com/en",label:"Project website"}
 ],
 
+  movies: [
+    {title:"Pokémon: The First Movie — Mewtwo Strikes Back",kind:"Theatrical film",summary:"The original animated feature film.",note:"Film reference",url:"https://www.pokemon.com/us/pokemon-movies"},
+    {title:"Pokémon the Movie 2000: The Power of One",kind:"Theatrical film",summary:"A feature adventure centred on the legendary birds.",note:"Film reference",url:"https://www.pokemon.com/us/pokemon-movies"},
+    {title:"Pokémon 3: The Movie — Spell of the Unown",kind:"Theatrical film",summary:"A Johto-era animated feature.",note:"Film reference",url:"https://www.pokemon.com/us/pokemon-movies"},
+    {title:"Pokémon: The Movie — I Choose You!",kind:"Theatrical film",summary:"A retelling inspired by the beginning of Ash and Pikachu's journey.",note:"Film reference",url:"https://www.pokemon.com/us/pokemon-movies"},
+    {title:"Pokémon animated series",kind:"Television animation",summary:"Explore the long-running animated adventures and series eras.",note:"Episodes and series information",url:"https://www.pokemon.com/us/animation"}
+  ],
+  comics: [
+    {title:"Pokémon Adventures",kind:"Manga series",summary:"A long-running manga adaptation with region-based story arcs.",note:"Publisher listing",url:"https://www.viz.com/pokemon"},
+    {title:"Pokémon: The Electric Tale of Pikachu",kind:"Manga series",summary:"A manga retelling inspired by the early anime adventures.",note:"Publisher listing",url:"https://www.viz.com/pokemon"},
+    {title:"Pokémon Pocket Monsters",kind:"Manga series",summary:"A comedic manga series featuring classic Pokémon characters.",note:"Series reference",url:"https://www.pokemon.com/"},
+    {title:"Pokémon movie and special manga",kind:"Manga adaptations",summary:"Printed adaptations and companion stories tied to selected animated films.",note:"Publisher and library search",url:"https://www.viz.com/pokemon"},
+    {title:"Pokémon manga collection",kind:"Publisher directory",summary:"Browse available English-language Pokémon manga editions and volumes.",note:"VIZ Media catalogue",url:"https://www.viz.com/pokemon"}
+  ],
+  toys: [
+    {title:"Pokémon plush",kind:"Plush collectibles",summary:"Soft toys, Pokémon Center plush and seasonal character collections.",note:"Official merchandise shop",url:"https://www.pokemoncenter.com/"},
+    {title:"Pokémon figures",kind:"Figures and statues",summary:"Character figures, battle poses and display collectibles.",note:"Official merchandise shop",url:"https://www.pokemoncenter.com/"},
+    {title:"Pokémon model kits",kind:"Buildable toys",summary:"Model kits and buildable Pokémon collectibles from licensed makers.",note:"Manufacturer catalogue",url:"https://www.bandai.com/"},
+    {title:"Pokémon TOMY toys",kind:"Action figures",summary:"Licensed figures and playsets from the TOMY Pokémon range.",note:"Manufacturer catalogue",url:"https://www.takaratomy.co.jp/english/"},
+    {title:"Pokémon accessories and gifts",kind:"Merchandise",summary:"Bags, apparel, stationery, home goods and themed gifts.",note:"Official merchandise shop",url:"https://www.pokemoncenter.com/"}
+  ],
+  cards: [
+    {title:"Pokémon Trading Card Game",kind:"Physical card game",summary:"Explore sets, rules, products and official play information.",note:"Official TCG site",url:"https://tcg.pokemon.com/en-us/"},
+    {title:"Pokémon Trading Card Game Pocket",kind:"Digital card game",summary:"Collect and enjoy digital Pokémon cards on mobile.",note:"Official game site",url:"https://tcgpocket.pokemon.com/en-us/"},
+    {title:"Play! Pokémon",kind:"Organized play",summary:"Find official events, leagues and competitive Pokémon TCG information.",note:"Official events",url:"https://www.pokemon.com/us/play-pokemon"}
+  ],
   mobileApps: [
   {name:"Pokémon GO",category:"Location-based adventure",platform:"Android · iOS",url:"https://in.portal-pokemon.com/apps/",symbol:"⌖",note:"Official Pokémon India app directory"},
   {name:"Pokémon Trading Card Game Pocket",category:"Digital card collecting",platform:"Android · iOS",url:"https://tcgpocket.pokemon.com/en-us/",symbol:"▤",note:"Official app website"},
