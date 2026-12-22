@@ -278,7 +278,7 @@ function loadAppHelpers() {
   const sandbox = { URL };
   vm.runInNewContext(
     app.slice(escapeStart, escapeEnd) + String.fromCharCode(10) +
-      "const MAX_LOCAL_REQUESTS = 200; const MAX_LOCAL_REQUEST_ID = 80; const MAX_LOCAL_VOTES = 1000000;" +
+      "const MAX_LOCAL_REQUESTS = 200; const MAX_LOCAL_REQUEST_TITLE = 90; const MAX_LOCAL_REQUEST_ID = 80; const MAX_LOCAL_VOTES = 1000000;" +
       app.slice(start, end) + String.fromCharCode(10) +
       "this.helpers = { safeHttpUrl, normalizeWishboard, normalizeVotedRequests, externalLink };",
     sandbox,
