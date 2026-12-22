@@ -176,7 +176,7 @@ test("game cards show only the platform directories supported by catalogue metad
   assert.match(app, /APP_STORE_DEVELOPER_URL/);
   assert.match(app, /GOOGLE_PLAY_DEVELOPER_URL/);
   assert.doesNotMatch(app, /NINTENDO_GAME_HUB/);
-  assert.match(app, /Nintendo Switch\|Switch 2/);
+  assert.doesNotMatch(app, /store-eshop|NINTENDO_GAME_HUB/);
   assert.match(app, /Mobile\|Android\|iOS/);
 });
 
