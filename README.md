@@ -23,7 +23,7 @@ You need Python 3 and an internet connection for live Pokédex data. No npm inst
 Use the fixed left navigation to switch between independent screens:
 
 - **Discover** — featured Pokémon, daily field note and quick-launch cards.
-- **Game library** — curated main-series and spin-off catalogue.
+- **Game library** — curated main-series and spin-off catalogue, including individual Mystery Dungeon versions and the Japan-only WiiWare Adventure Squad trilogy.
 - **Region atlas** — nine expandable region maps with landmark notes and source links.
 - **Pokédex** — search, type filters, an artwork gallery, shiny variants when available, sprites, statistics and species entries.
 - **Fan universe** — curated unofficial community projects.
