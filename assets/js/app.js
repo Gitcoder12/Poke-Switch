@@ -189,9 +189,37 @@ function renderWishArtwork(request) {
   '</div>';
 }
 
+const GAME_RELEASE_YEARS = {
+  "Pokémon Red & Blue":1996,"Pokémon Yellow":1998,"Pokémon Gold & Silver":1999,"Pokémon Crystal":2000,
+  "Pokémon Ruby & Sapphire":2002,"Pokémon FireRed & LeafGreen":2004,"Pokémon Emerald":2004,
+  "Pokémon Diamond & Pearl":2006,"Pokémon Platinum":2008,"Pokémon HeartGold & SoulSilver":2009,
+  "Pokémon Black & White":2010,"Pokémon Black 2 & White 2":2012,"Pokémon X & Y":2013,
+  "Pokémon Omega Ruby & Alpha Sapphire":2014,"Pokémon Sun & Moon":2016,"Pokémon: Let's Go, Pikachu!":2018,
+  "Pokémon: Let's Go, Eevee!":2018,"Pokémon Ultra Sun & Ultra Moon":2017,"Pokémon Sword & Shield":2019,
+  "Pokémon Brilliant Diamond & Shining Pearl":2021,"Pokémon Legends: Arceus":2022,"Pokémon Scarlet & Violet":2022,
+  "Pokémon Legends: Z-A":2025,"Pokémon FireRed & LeafGreen (Switch)":2026,"Pokémon Winds & Waves":2027,
+  "Pokémon Pokopia":2026,"Pokémon Stadium":1998,"Pokémon Snap":1999,"Pokémon Stadium 2":2000,
+  "Pokémon Colosseum":2003,"Pokémon XD: Gale of Darkness":2005,"Pokémon Battle Revolution":2006,
+  "Pokémon Mystery Dungeon: Red Rescue Team":2005,"Pokémon Mystery Dungeon: Blue Rescue Team":2005,
+  "Pokémon Mystery Dungeon: Explorers of Time":2007,"Pokémon Mystery Dungeon: Explorers of Darkness":2007,
+  "Pokémon Mystery Dungeon: Explorers of Sky":2009,"Pokémon Mystery Dungeon: Keep Going! Blazing Adventure Squad":2009,
+  "Pokémon Mystery Dungeon: Let's Go! Stormy Adventure Squad":2009,"Pokémon Mystery Dungeon: Go For It! Light Adventure Squad":2009,
+  "Pokémon Mystery Dungeon: Gates to Infinity":2012,"Pokémon Super Mystery Dungeon":2015,
+  "Pokémon Mystery Dungeon: Rescue Team DX":2020,"Pokémon Ranger":2006,"Pokémon Ranger: Shadows of Almia":2008,
+  "Pokémon Ranger: Guardian Signs":2010,"Pokémon Conquest":2012,"Pokkén Tournament DX":2017,
+  "Detective Pikachu Returns":2023,"Pokémon Quest":2018,"Pokémon Café ReMix":2020,"Pokémon UNITE":2021,
+  "Pokémon Trading Card Game":1998,"Pokémon Trading Card Game Pocket":2024,"New Pokémon Snap":2021,
+  "Pokémon Champions":2026,"Pokémon Friends":2025
+};
+function gameReleaseYear(game) {
+  if (GAME_RELEASE_YEARS[game.title]) return GAME_RELEASE_YEARS[game.title];
+  const generationYears={1:1996,2:1999,3:2002,4:2006,5:2010,6:2013,7:2016,8:2019,9:2022};
+  return generationYears[game.gen] || (game.kind==="upcoming"?2027:9999);
+}
 function renderGames() {
   const query=gameSearchTerm.trim().toLowerCase();
-  const items=games.filter(game=>{
+  const chronologicalGames=[...games].sort((left,right)=>gameReleaseYear(left)-gameReleaseYear(right));
+  const items=chronologicalGames.filter(game=>{
     const matchesKind=currentGameKind==="all" || game.kind===currentGameKind;
     const matchesGeneration=selectedGameGeneration==="all" ||
       (selectedGameGeneration==="spin-off" && game.kind==="spin-off") ||
@@ -215,7 +243,7 @@ function renderGames() {
       '<div class="game-card-inner">'+
         '<div class="game-card-top"><span class="game-chip">'+era+'</span><span class="status-chip">'+status+'</span></div>'+
         '<div class="game-card-heading"><h3>'+escapeHTML(game.title)+'</h3>'+renderStoreBadges(game)+'</div>'+
-        '<p class="game-meta">'+escapeHTML(game.region)+' · '+escapeHTML(game.platform)+'</p>'+
+        '<p class="game-meta">'+gameReleaseYear(game)+' · '+escapeHTML(game.region)+' · '+escapeHTML(game.platform)+'</p>'+
         '<div class="game-card-bottom"><span>'+escapeHTML(game.summary)+'</span></div>'+
       '</div>'+
     '</article>';
