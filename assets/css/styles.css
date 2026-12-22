@@ -979,3 +979,18 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(217,45,58,.48);outli
 @media(prefers-reduced-motion:reduce){
   .game-art-image,.request-item,.vote-button,.request-input-row input,.request-input-row button{transition:none!important}
 }
+
+/* Curated media and collectibles directory */
+.collection-content{padding-top:26px}
+.collection-heading{margin-top:48px}
+.collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.collection-card{display:flex;flex-direction:column;min-height:190px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 8px 24px rgba(20,25,40,.035)}
+.collection-kind{font:10px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.collection-card h3{font-size:17px;line-height:1.25;margin:12px 0 8px;color:var(--ink)}
+.collection-card p{font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 18px}
+.collection-card-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.collection-card-foot span{font-size:10px;color:var(--muted-2)}
+.collection-card-foot a{font-size:10px;font-weight:700;color:var(--accent);white-space:nowrap}
+.request-support-note{font-size:11px;line-height:1.55;color:var(--muted)}
+@media(max-width:900px){.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.collection-grid{grid-template-columns:1fr}.collection-card{min-height:0}}
