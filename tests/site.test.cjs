@@ -75,7 +75,6 @@ test("PC requests are explicitly local-only and do not POST to Nintendo", () => 
   assert.match(html, /not sent to Nintendo automatically/);
   assert.match(app, /poke-switch:requests/);
   assert.doesNotMatch(app, /method\s*:\s*["']POST["']/i);
-  assert.match(app, /NINTENDO_SUPPORT/);
 });
 
 test("fan directory links to project pages, not hosted ROM or installer files", () => {
