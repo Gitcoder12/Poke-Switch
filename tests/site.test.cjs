@@ -40,7 +40,7 @@ test("every in-page navigation link has a matching target", () => {
 });
 
 test("all requested product areas and application hooks are present", () => {
-  for (const id of ["games", "fan-games", "pokedex", "mobile", "requests"]) {
+  for (const id of ["games", "fan-games", "pokedex", "mobile", "collections", "requests"]) {
     assert.ok(html.includes('id="' + id + '"'), "Missing section: " + id);
   }
   for (const feature of [
@@ -57,6 +57,10 @@ test("catalogue data is separate from the application logic", () => {
   assert.match(catalogue, /games:\s*\[/);
   assert.match(catalogue, /fanProjects:\s*\[/);
   assert.match(catalogue, /mobileApps:\s*\[/);
+  assert.match(catalogue, /movies:\s*\[/);
+  assert.match(catalogue, /comics:\s*\[/);
+  assert.match(catalogue, /toys:\s*\[/);
+  assert.match(catalogue, /cards:\s*\[/);
   assert.match(app, /window\.PokeSwitchData/);
 });
 
@@ -120,7 +124,7 @@ test("README explains the Windows launcher and manual local URL without AI notes
 
 
 test("the app has seven independent route views and a persistent navigation shell", () => {
-  const routes = ["discover", "games", "regions", "pokedex", "fan-games", "mobile", "requests"];
+  const routes = ["discover", "games", "regions", "pokedex", "fan-games", "mobile", "collections", "requests"];
   for (const route of routes) {
     assert.ok(html.includes('data-view="' + route + '"'), "Missing view: " + route);
     assert.ok(html.includes('data-view-target="' + route + '"'), "Missing navigation item: " + route);
@@ -171,7 +175,7 @@ test("game cards show only the platform directories supported by catalogue metad
   assert.match(app, /function renderStoreBadges\(game\)/);
   assert.match(app, /APP_STORE_DEVELOPER_URL/);
   assert.match(app, /GOOGLE_PLAY_DEVELOPER_URL/);
-  assert.match(app, /NINTENDO_GAME_HUB/);
+  assert.doesNotMatch(app, /NINTENDO_GAME_HUB/);
   assert.match(app, /Nintendo Switch\|Switch 2/);
   assert.match(app, /Mobile\|Android\|iOS/);
 });
@@ -191,7 +195,7 @@ test("all app screens remain inside one shared main landmark", () => {
   const mainStart = html.indexOf("<main");
   const mainEnd = html.indexOf("</main>");
   const viewStarts = [...html.matchAll(/<section class="app-view/g)].map(match => match.index);
-  assert.equal(viewStarts.length, 7, "All seven app views must exist");
+  assert.equal(viewStarts.length, 8, "All eight app views must exist");
   for (const start of viewStarts) {
     assert.ok(start > mainStart && start < mainEnd, "Every app view must stay inside the shared main landmark");
   }
@@ -239,6 +243,23 @@ test("browser data bundles parse and the game catalogue loads real records", () 
     "Every game record needs a title, kind and platform");
   assert.ok(Array.isArray(data.fanProjects) && data.fanProjects.length >= 10);
   assert.ok(Array.isArray(data.mobileApps) && data.mobileApps.length >= 8);
+  assert.ok(data.movies.length >= 4 && data.comics.length >= 4);
+  assert.ok(data.toys.length >= 4 && data.cards.length >= 3);
   assert.ok(Array.isArray(sandbox.window.PokeSwitchRegions) &&
     sandbox.window.PokeSwitchRegions.length === 9);
+});
+
+test("media and collectibles are discovery-only directories with outbound publisher links", () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(catalogue, sandbox, { filename: "data/catalogue.js" });
+  const data = sandbox.window.PokeSwitchData;
+  for (const key of ["movies","comics","toys","cards"]) {
+    assert.ok(Array.isArray(data[key]) && data[key].length > 0, "Missing collection: " + key);
+    for (const item of data[key]) {
+      assert.ok(item.title && item.kind && item.summary && item.url);
+      assert.match(item.url, /^https:\/\//);
+    }
+  }
+  for (const id of ["movie-grid","comic-grid","toy-grid","card-grid"]) assert.ok(html.includes('id="'+id+'"'));
+  assert.match(html, /does not stream films, host episodes, provide manga scans/);
 });
