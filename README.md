@@ -1,5 +1,16 @@
 # Poke-Switch
 
+## Contents
+
+- [Open the website](#open-the-website)
+- [Navigate the app](#navigate-the-app)
+- [Project structure](#project-structure)
+- [Data and artwork](#data-and-artwork)
+- [Development checks](#development-checks)
+- [Official links](#official-links)
+- [Legal and content boundaries](#legal-and-content-boundaries)
+- [Archived repository notes](#archived-repository-notes)
+
 An independent Pokémon fan discovery hub for games, movies, animation, manga and comics, toys, trading cards, the Pokédex, regions and community projects.
 
 ## Open the website
@@ -116,3 +127,12 @@ Poke-Switch is not an emulator, game-hosting service, streaming service, downloa
 ## Repository navigation
 
 [Alphabetical file index](FILE_INDEX.md)
+
+
+## Archived repository notes
+
+Historical branch documents retained during consolidation; they are snapshots, not current project status:
+
+- [Initial project status — 2026-11-16](docs/archive/PROJECT_STATUS_2026-11-16.md)
+- [Branch activity snapshot — 2026-11-18](docs/archive/BRANCH_ACTIVITY_2026-11-18.md)
+- [Repository comparison — 2026-11-19](docs/archive/REPOSITORY_COMPARISON_2026-11-19.md)
