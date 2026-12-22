@@ -101,12 +101,10 @@ window.PokeSwitchData = Object.freeze({
 
 
   emulators: [
-    {name:"Yuzu",status:"Discontinued · March 2024",desc:"Development ended following Nintendo litigation and a settlement. Avoid third-party sites claiming to offer official current builds.",url:"https://arstechnica.com/gaming/2024/03/switch-emulator-makers-agree-to-pay-2-4-million-to-settle-nintendo-lawsuit/"},
+    {name:"Yuzu",status:"Discontinued · March 2024",desc:"Development ended following Nintendo litigation and a settlement. Third-party download mirrors are not official project releases.",url:"https://arstechnica.com/gaming/2024/03/switch-emulator-makers-agree-to-pay-2-4-million-to-settle-nintendo-lawsuit/"},
     {name:"Citra",status:"Discontinued · March 2024",desc:"The Citra project was discontinued alongside Yuzu by the same development team.",url:"https://arstechnica.com/gaming/2024/03/switch-emulator-makers-agree-to-pay-2-4-million-to-settle-nintendo-lawsuit/"},
-    {name:"Ryujinx",status:"Original project discontinued · October 2024",desc:"The original project stopped after its lead developer was contacted by Nintendo; do not confuse it with later community forks.",url:"https://arstechnica.com/gaming/2024/10/switch-emulator-ryujinx-shuts-down-development-after-contact-by-nintendo/"},
-    {name:"Sudachi",status:"Discontinued",desc:"A Yuzu-derived community project reported discontinued; status and authenticity of mirrors should be checked carefully.",url:"https://github.com/"},
-    {name:"Citron",status:"Original project discontinued · 2026",desc:"Project status changed; any continuation or similarly named site should be verified against its official repository.",url:"https://github.com/"},
-    {name:"Ryubing",status:"Community continuation / fork",desc:"A community-led continuation based on Ryujinx code, not the original Ryujinx team. Check the repository for current activity.",url:"https://github.com/Ryubing/Ryujinx"}
+    {name:"Ryujinx (original)",status:"Discontinued · October 2024",desc:"The original project stopped after its lead developer was contacted by Nintendo. Community forks are separate projects.",url:"https://arstechnica.com/gaming/2024/10/switch-emulator-ryujinx-shuts-down-development-after-contact-by-nintendo/"},
+    {name:"Ryubing",status:"Community continuation / fork",desc:"A community-led continuation based on Ryujinx code, not the original Ryujinx team. Check its official repository for current activity.",url:"https://github.com/Ryubing/Ryujinx"}
   ],
   movies: [
     {title:"Pokémon: The First Movie — Mewtwo Strikes Back",kind:"Theatrical film",summary:"The original animated feature film.",note:"Film reference",url:"https://www.pokemon.com/us/pokemon-movies"},
