@@ -37,7 +37,8 @@ Use the fixed left navigation to switch between independent screens:
 - **Game library** — curated main-series and spin-off catalogue, including individual Mystery Dungeon versions and the Japan-only WiiWare Adventure Squad trilogy.
 - **Region atlas** — nine expandable region maps with landmark notes and source links.
 - **Pokédex** — search, type filters, an artwork gallery, shiny variants when available, sprites, statistics and species entries.
-- **Fan universe** — curated unofficial community projects.
+- **Fan universe** — direct links to unofficial community projects, plus a wider fan-game directory.
+- **Emulation lab** — project-history notes, emulator engineering learning boundaries and a direct link to EMU-OPS.
 - **Mobile games** — official Pokémon mobile-app links.
 - **Media & collectibles** — curated discovery directories for films, animation, manga and comics, toys, figures and trading cards.
 - **PC wishboard** — local requests and votes plus a message you can copy to Nintendo.
@@ -136,3 +137,9 @@ Historical branch documents retained during consolidation; they are snapshots, n
 - [Initial project status — 2026-11-16](docs/archive/PROJECT_STATUS_2026-11-16.md)
 - [Branch activity snapshot — 2026-11-18](docs/archive/BRANCH_ACTIVITY_2026-11-18.md)
 - [Repository comparison — 2026-11-19](docs/archive/REPOSITORY_COMPARISON_2026-11-19.md)
+
+## Emulation and EMU-OPS
+
+Poke-Switch includes a neutral project-history index for discontinued emulator projects and community continuations. It does not distribute game images, firmware, encryption keys, BIOS files, or copyrighted content. The educational focus is independently developed emulator architecture, homebrew, public test programs, and software users are authorized to use.
+
+Satvik's experimental AI-assisted emulator reliability project: [EMU-OPS on GitHub](https://github.com/Gitcoder12/EMU-OPS).
