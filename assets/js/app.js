@@ -571,7 +571,7 @@ function initRequests() {
 
 const VIEW_META = {
   discover:{title:"Discover",kicker:"FIELD GUIDE"},
-  games:{title:"Game library",kicker:"OFFICIAL GAME ARCHIVE"},
+  games:{title:"Game library",kicker:"CURATED GAME DIRECTORY"},
   regions:{title:"Region atlas",kicker:"NINE REGION MAPS"},
   pokedex:{title:"Pokédex",kicker:"NATIONAL DEX"},
   "fan-games":{title:"Fan universe",kicker:"COMMUNITY PROJECTS"},
