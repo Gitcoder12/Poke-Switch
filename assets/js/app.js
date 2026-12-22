@@ -1,7 +1,5 @@
 "use strict";
 
-const POKEMON_GAME_HUB = "https://in.portal-pokemon.com/game/";
-const NINTENDO_GAME_HUB = "https://www.nintendo.com/us/store/games/pokemon-games/";
 const NINTENDO_SUPPORT = "https://en-americas-support.nintendo.com/app/home";
 const POKEAPI = "https://pokeapi.co/api/v2";
 const DEX_LIMIT = 2000;
@@ -11,10 +9,8 @@ const themeLabels = {
   unova:"Unova",kalos:"Kalos",alola:"Alola",galar:"Galar",paldea:"Paldea"
 };
 
-const { games, fanProjects, mobileApps } = window.PokeSwitchData || {
-  games: [],
-  fanProjects: [],
-  mobileApps: []
+const { games, fanProjects, mobileApps, movies, comics, toys, cards } = window.PokeSwitchData || {
+  games: [], fanProjects: [], mobileApps: [], movies: [], comics: [], toys: [], cards: []
 };
 const regions = Array.isArray(window.PokeSwitchRegions) ? window.PokeSwitchRegions : [];
 const APP_STORE_DEVELOPER_URL = "https://apps.apple.com/in/developer/the-pokemon-company/id446737235";
@@ -56,14 +52,11 @@ let selectedGameGeneration="all";
 function renderStoreBadges(game) {
   const platform = String(game.platform || "");
   const badges = [];
-  if (/Nintendo Switch|Switch 2/i.test(platform)) {
-    badges.push('<a class="store-badge store-eshop" href="'+NINTENDO_GAME_HUB+'" target="_blank" rel="noopener noreferrer" aria-label="Browse Pokémon titles in the Nintendo eShop"><span class="store-mark">N</span><span>Nintendo eShop</span></a>');
-  }
   if (/Mobile|Android|iOS/i.test(platform)) {
     badges.push('<a class="store-badge store-app-store" href="'+APP_STORE_DEVELOPER_URL+'" target="_blank" rel="noopener noreferrer" aria-label="Browse The Pokémon Company apps in the App Store"><span class="store-mark">A</span><span>App Store</span></a>');
     badges.push('<a class="store-badge store-google-play" href="'+GOOGLE_PLAY_DEVELOPER_URL+'" target="_blank" rel="noopener noreferrer" aria-label="Browse The Pokémon Company apps on Google Play"><span class="store-mark">▶</span><span>Google Play</span></a>');
   }
-  return badges.length ? '<div class="game-store-links" aria-label="Official platform directories">'+badges.join("")+'</div>' : "";
+  return badges.length ? '<div class="game-store-links" aria-label="Mobile app directories">'+badges.join("")+'</div>' : "";
 }
 
 
@@ -173,7 +166,7 @@ function renderGames() {
         '<div class="game-card-top"><span class="game-chip">'+era+'</span><span class="status-chip">'+status+'</span></div>'+
         '<div class="game-card-heading"><h3>'+escapeHTML(game.title)+'</h3>'+renderStoreBadges(game)+'</div>'+
         '<p class="game-meta">'+escapeHTML(game.region)+' · '+escapeHTML(game.platform)+'</p>'+
-        '<div class="game-card-bottom"><span>'+escapeHTML(game.summary)+'</span>'+externalLink(POKEMON_GAME_HUB,"Official details")+'</div>'+
+        '<div class="game-card-bottom"><span>'+escapeHTML(game.summary)+'</span></div>'+
       '</div>'+
     '</article>';
   }).join("");
@@ -229,6 +222,25 @@ function renderMobileApps() {
       '<a href="'+escapeHTML(app.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(app.note)+' ↗</a>'+
     '</article>'
   ).join("");
+}
+
+function renderCollections() {
+  const render = (items, target, label) => {
+    const grid=$(target);
+    if(!grid) return;
+    grid.innerHTML=items.map(item=>
+      '<article class="collection-card">'+
+        '<span class="collection-kind">'+escapeHTML(item.kind)+'</span>'+
+        '<h3>'+escapeHTML(item.title)+'</h3>'+
+        '<p>'+escapeHTML(item.summary)+'</p>'+
+        '<div class="collection-card-foot"><span>'+escapeHTML(item.note)+'</span>'+externalLink(item.url,label)+'</div>'+
+      '</article>'
+    ).join("");
+  };
+  render(movies,"#movie-grid","Explore source");
+  render(comics,"#comic-grid","Publisher catalogue");
+  render(toys,"#toy-grid","Official shop");
+  render(cards,"#card-grid","Official card site");
 }
 
 function applyTheme(theme) {
@@ -564,6 +576,7 @@ const VIEW_META = {
   pokedex:{title:"Pokédex",kicker:"NATIONAL DEX"},
   "fan-games":{title:"Fan universe",kicker:"COMMUNITY PROJECTS"},
   mobile:{title:"Mobile games",kicker:"POKÉMON ON THE GO"},
+  collections:{title:"Movies, comics & toys",kicker:"MEDIA AND COLLECTIBLES"},
   requests:{title:"PC wishboard",kicker:"COMMUNITY REQUESTS"}
 };
 
@@ -704,6 +717,7 @@ function initApp() {
   initRegionDialog();
   initFanGames();
   renderMobileApps();
+  renderCollections();
   initThemes();
   initDexDialog();
   initDaily();
