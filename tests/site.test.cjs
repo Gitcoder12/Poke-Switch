@@ -239,6 +239,11 @@ test("browser data bundles parse and the game catalogue loads real records", () 
   assert.ok(data, "The catalogue must populate window.PokeSwitchData");
   assert.ok(Array.isArray(data.games), "The game list must be an array");
   assert.ok(data.games.length >= 50, "The game library must not silently become empty");
+  const mysteryDungeon = data.games.filter(game => game.title.includes("Mystery Dungeon"));
+  assert.equal(mysteryDungeon.length, 11, "The catalogue should include all eleven main Mystery Dungeon game releases/versions");
+  assert.ok(mysteryDungeon.some(game => game.title.includes("Blazing Adventure Squad")));
+  assert.ok(mysteryDungeon.some(game => game.title.includes("Stormy Adventure Squad")));
+  assert.ok(mysteryDungeon.some(game => game.title.includes("Light Adventure Squad")));
   assert.ok(data.games.every(game => game.title && game.kind && game.platform),
     "Every game record needs a title, kind and platform");
   assert.ok(Array.isArray(data.fanProjects) && data.fanProjects.length >= 10);
