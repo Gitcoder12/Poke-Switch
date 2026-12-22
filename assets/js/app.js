@@ -1,6 +1,5 @@
 "use strict";
 
-const NINTENDO_SUPPORT = "https://en-americas-support.nintendo.com/app/home";
 const POKEAPI = "https://pokeapi.co/api/v2";
 const DEX_LIMIT = 2000;
 const themes = ["league","kanto","johto","hoenn","sinnoh","unova","kalos","alola","galar","paldea"];
