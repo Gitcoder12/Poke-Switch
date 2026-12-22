@@ -1,6 +1,6 @@
 # Poke-Switch
 
-An independent Pokémon discovery app for game discovery, the National Pokédex, a nine-region map atlas, fan projects and mobile adventures.
+An independent Pokémon fan discovery hub for games, movies, animation, manga and comics, toys, trading cards, the Pokédex, regions and community projects.
 
 ## Open the website
 
@@ -28,6 +28,7 @@ Use the fixed left navigation to switch between independent screens:
 - **Pokédex** — search, type filters, an artwork gallery, shiny variants when available, sprites, statistics and species entries.
 - **Fan universe** — curated unofficial community projects.
 - **Mobile games** — official Pokémon mobile-app links.
+- **Media & collectibles** — curated discovery directories for films, animation, manga and comics, toys, figures and trading cards.
 - **PC wishboard** — local requests and votes plus a message you can copy to Nintendo.
 
 The app changes screens without sending you down one long landing page. On smaller screens, use the menu button in the top bar.
@@ -57,9 +58,10 @@ Poke-Switch/
 - Pokédex records, types, stats and descriptions come from [PokéAPI](https://pokeapi.co/docs/v2).
 - Pokémon illustrations and sprite variants use the available files from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites). A gallery only shows variants returned by the API; images are not artificially upscaled or claimed to be 4K.
 - Region maps link to referenced Pokémon Center map products and source collections. Image availability and resolution depend on the original source.
-- Game and fan-project directories are curated selections, not exhaustive lists. Check publisher and creator links for current availability.
+- Game, screen, manga, toy and fan-project directories are curated discovery indexes, not exhaustive catalogues or claims of availability. Check linked publishers, rights holders or retailers for current details.
 - PC requests and votes stay in each visitor's browser. They are not sent to Nintendo and are not global vote totals.
-- Fan projects are unofficial. Poke-Switch does not host ROMs, game files or copyrighted downloads.
+- Fan projects are unofficial. Poke-Switch does not host ROMs, game files, scans, episodes, films, toy replicas or copyrighted asset packs.
+- Poke-Switch is a catalogue and link directory, not an emulator, streaming service, game launcher, shop or distributor. Nothing listed is playable, watchable, readable or purchasable inside this site.
 
 ## Development checks
 
@@ -102,10 +104,12 @@ Poke-Switch is an independent fan project and is not affiliated with, endorsed b
 
 ---
 
-## Examples Used
-- Discovering Pokémon by type and region
-- Exploring the nine-region atlas and Pokédex entries
-- Browsing official mobile games and curated fan projects
+## Directory scope
+- Games and spin-offs, including Mystery Dungeon catalogue references
+- Pokémon films and animation
+- Manga and comics
+- Toys, figures, plush and trading cards
+- Pokédex, regions, mobile titles and independent fan projects
 
 ---
 
