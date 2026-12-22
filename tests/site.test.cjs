@@ -267,3 +267,71 @@ test("media and collectibles are discovery-only directories with outbound publis
   for (const id of ["movie-grid","comic-grid","toy-grid","card-grid"]) assert.ok(html.includes('id="'+id+'"'));
   assert.match(html, /does not stream films, host episodes, provide manga scans/);
 });
+
+
+function loadAppHelpers() {
+  const escapeStart = app.indexOf("const escapeHTML =");
+  const escapeEnd = app.indexOf("\nconst safeStorage", escapeStart);
+  const start = app.indexOf("function safeHttpUrl(value)");
+  const end = app.indexOf("\nlet currentGameKind", start);
+  assert.ok(escapeStart >= 0 && escapeEnd > escapeStart && end > start, "safe storage and URL helpers must exist");
+  const sandbox = { URL };
+  vm.runInNewContext(
+    app.slice(escapeStart, escapeEnd) + String.fromCharCode(10) +
+      app.slice(start, end) + String.fromCharCode(10) +
+      "this.helpers = { safeHttpUrl, normalizeWishboard, normalizeVotedRequests, externalLink };",
+    sandbox,
+  );
+  return sandbox.helpers;
+}
+
+test("wishboard normalizer safely recovers malformed browser storage", () => {
+  const { normalizeWishboard } = loadAppHelpers();
+  const fallback = [{ id: "default-1", title: "Default request", votes: 0 }];
+  assert.deepEqual(JSON.parse(JSON.stringify(normalizeWishboard({ corrupted: true }, fallback))), fallback);
+  assert.deepEqual(JSON.parse(JSON.stringify(normalizeWishboard(null, null))), []);
+});
+test("wishboard normalizer removes invalid records and duplicate IDs/titles", () => {
+  const { normalizeWishboard } = loadAppHelpers();
+  const result = normalizeWishboard([
+    null, 17, { id: {}, title: "Invalid ID", votes: 2 },
+    { id: "a", title: "Valid title", votes: 2 },
+    { id: "a", title: "Second title", votes: 3 },
+    { id: "b", title: "valid TITLE", votes: 4 },
+    { id: "c", title: "Bad" + String.fromCharCode(0) + "Title", votes: 5 },
+    { id: "d", title: "Another valid title", votes: "999" }
+  ], []);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), [
+    { id: "a", title: "Valid title", votes: 2 },
+    { id: "d", title: "Another valid title", votes: 0 }
+  ]);
+});
+test("wishboard vote count is bounded and oversized storage is capped", () => {
+  const { normalizeWishboard } = loadAppHelpers();
+  assert.equal(normalizeWishboard([{ id: "x", title: "A valid wish", votes: Number.MAX_SAFE_INTEGER }], [])[0].votes, 1_000_000);
+  const oversized = Array.from({ length: 220 }, (_, i) => ({ id: "id-" + i, title: "Request " + i, votes: i }));
+  assert.equal(normalizeWishboard(oversized, []).length, 200);
+});
+test("saved votes must be valid request IDs and an array", () => {
+  const { normalizeVotedRequests } = loadAppHelpers();
+  const valid = new Set(["a", "b"]);
+  assert.deepEqual(Array.from(normalizeVotedRequests({ a: true }, valid)), []);
+  assert.deepEqual(Array.from(normalizeVotedRequests(["a", "b", "unknown", {}, "a"], valid)).sort(), ["a", "b"]);
+});
+test("catalogue URLs accept only absolute HTTP(S) locations", () => {
+  const { safeHttpUrl } = loadAppHelpers();
+  assert.equal(safeHttpUrl("https://example.com/item"), "https://example.com/item");
+  assert.equal(safeHttpUrl("http://example.com/path"), "http://example.com/path");
+  for (const value of ["javascript:alert(1)","data:text/html,hello","file:///etc/passwd","//example.com/item","/relative/item","https://user:password@example.com/item","https://example.com:bad/item","",null]) {
+    assert.equal(safeHttpUrl(value), "", String(value));
+  }
+});
+test("externalLink renders unsafe URLs as inert text", () => {
+  const { externalLink } = loadAppHelpers();
+  const output = externalLink("javascript:alert(1)", "Unsafe source");
+  assert.doesNotMatch(output, /<a\b/i);
+  assert.match(output, /Unsafe source/);
+});
+test("wishboard prevents additions beyond the browser-local cap", () => {
+  assert.match(app, /requests\.length>=MAX_LOCAL_REQUESTS/);
+});
