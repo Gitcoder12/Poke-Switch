@@ -12,8 +12,8 @@ const themeLabels = {
   unova:"Unova",kalos:"Kalos",alola:"Alola",galar:"Galar",paldea:"Paldea"
 };
 
-const { games, fanProjects, mobileApps, movies, comics, toys, cards } = window.PokeSwitchData || {
-  games: [], fanProjects: [], mobileApps: [], movies: [], comics: [], toys: [], cards: []
+const { games, fanProjects, emulators, mobileApps, movies, comics, toys, cards } = window.PokeSwitchData || {
+  games: [], fanProjects: [], emulators: [], mobileApps: [], movies: [], comics: [], toys: [], cards: []
 };
 const regions = Array.isArray(window.PokeSwitchRegions) ? window.PokeSwitchRegions : [];
 const APP_STORE_DEVELOPER_URL = "https://apps.apple.com/in/developer/the-pokemon-company/id446737235";
@@ -252,6 +252,18 @@ function renderFanGames() {
     '</article>'
   ).join("");
 }
+function renderEmulators() {
+  const grid=$("#emulator-grid");
+  if(!grid) return;
+  grid.innerHTML=emulators.map(item=>
+    '<article class="fan-card">'+
+      '<div class="fan-card-head"><span class="fan-type">EMULATION PROJECT</span><span class="fan-symbol">E</span></div>'+
+      '<h3>'+escapeHTML(item.name)+'</h3>'+
+      '<p>'+escapeHTML(item.desc)+'</p>'+
+      '<div class="fan-card-foot"><span class="platform-label">'+escapeHTML(item.status)+'</span>'+externalLink(item.url,"Project / history ↗")+'</div>'+
+    '</article>'
+  ).join("");
+}
 function initFanGames() {
   $("#fan-filters").addEventListener("click",event=>{
     const button=event.target.closest("[data-fan-kind]");
@@ -261,6 +273,7 @@ function initFanGames() {
     renderFanGames();
   });
   renderFanGames();
+  renderEmulators();
 }
 
 function renderMobileApps() {
