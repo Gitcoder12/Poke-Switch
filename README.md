@@ -80,7 +80,7 @@ Poke-Switch is not an official Nintendo or Pokémon product. Official brand name
 
 ## Legal and content boundaries
 
-Poke-Switch is an independent, non-commercial fan discovery index. It is not affiliated with, endorsed by, sponsored by or operated by Nintendo, GAME FREAK, Creatures Inc. or The Pokémon Company. Pokémon names, characters, logos, game titles, artwork and other franchise material belong to their respective rights holders.
+Poke-Switch is an independent fan discovery index. It is not affiliated with, endorsed by, sponsored by or operated by Nintendo, GAME FREAK, Creatures Inc. or The Pokémon Company. Pokémon names, characters, logos, game titles, artwork and other franchise material belong to their respective rights holders.
 
 Poke-Switch is not an emulator, game-hosting service, streaming service, download mirror, marketplace or official product. It does not host, distribute or link to ROMs, BIOS files, game copies, film or episode files, manga scans, toy replicas or copyrighted asset packs. It does not enable users to play, watch, read or purchase any listed item inside the site. External links are provided for reference and may change. No wording or disclaimer guarantees that a rights holder will not object; remove any material if a rights holder requests it.
 ---
