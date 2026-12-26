@@ -340,7 +340,7 @@ test("wishboard prevents additions beyond the browser-local cap", () => {
 
 function loadDexTypeHarness() {
   const start = app.indexOf("async function loadDexType(type)");
-  const end = app.indexOf("\\nasync function initDex", start);
+  const end = app.indexOf("\nasync function initDex", start);
   assert.ok(start >= 0 && end > start, "loadDexType must exist");
   const source = app.slice(start, end);
   const sandbox = {
@@ -364,9 +364,9 @@ function loadDexTypeHarness() {
     escapeHTML(value) { return String(value); }
   };
   vm.runInNewContext(
-    "let dexTypeRequestId=0;\\n" + source +
-      "\\nthis.loadDexType=loadDexType;" +
-      "\\nthis.getState=()=>({dexFiltered,renderCount,errorMessage:this.errorMessage});",
+    "let dexTypeRequestId=0;\n" + source +
+      "\nthis.loadDexType=loadDexType;" +
+      "\nthis.getState=()=>({dexFiltered,renderCount,errorMessage:this.errorMessage});",
     sandbox
   );
   return sandbox;
