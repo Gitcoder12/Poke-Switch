@@ -394,6 +394,7 @@ let dexFiltered=[];
 let dexType="all";
 let dexQuery="";
 let dexLoading=false;
+let dexTypeRequestId=0;
 function pokemonIdFromUrl(url) {
   const parts=String(url).split("/").filter(Boolean);
   return Number(parts[parts.length-1]) || 0;
@@ -428,6 +429,7 @@ function renderDex() {
   grid.querySelectorAll("[data-pokemon-id]").forEach(button=>button.addEventListener("click",()=>openPokemon(Number(button.dataset.pokemonId))));
 }
 function applyDexFilters() {
+  if (dexType === "all") dexTypeRequestId += 1;
   const query=dexQuery.trim().toLowerCase().replace(/^#/,"");
   dexFiltered=pokemonList.filter(item=>{
     const nameMatch=item.name.includes(query);
@@ -439,12 +441,15 @@ function applyDexFilters() {
   else renderDex();
 }
 async function loadDexType(type) {
+  const requestId=++dexTypeRequestId;
   try {
     const response=await getJSON("/type/"+encodeURIComponent(type));
+    if (requestId!==dexTypeRequestId || type!==dexType) return;
     const ids=new Set(response.pokemon.map(entry=>pokemonIdFromUrl(entry.pokemon.url)));
     dexFiltered=pokemonList.filter(item=>ids.has(item.id) && (!dexQuery.trim() || item.name.includes(dexQuery.trim().toLowerCase()) || String(item.id).includes(dexQuery.trim().toLowerCase().replace(/^#/,""))));
     renderDex();
   } catch(error) {
+    if (requestId!==dexTypeRequestId || type!==dexType) return;
     $("#dex-grid").innerHTML='<div class="empty-state">Type filter is unavailable right now. '+escapeHTML(error.message)+'</div>';
   }
 }
