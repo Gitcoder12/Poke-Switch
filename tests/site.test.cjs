@@ -336,3 +336,58 @@ test("externalLink renders unsafe URLs as inert text", () => {
 test("wishboard prevents additions beyond the browser-local cap", () => {
   assert.match(app, /requests\.length>=MAX_LOCAL_REQUESTS/);
 });
+
+
+function loadDexTypeHarness() {
+  const start = app.indexOf("async function loadDexType(type)");
+  const end = app.indexOf("\\nasync function initDex", start);
+  assert.ok(start >= 0 && end > start, "loadDexType must exist");
+  const source = app.slice(start, end);
+  const sandbox = {
+    pending: {},
+    pokemonList: [{ name: "charmander", id: 4 }, { name: "squirtle", id: 7 }],
+    dexFiltered: [],
+    dexQuery: "",
+    dexType: "fire",
+    renderCount: 0,
+    errorMessage: "",
+    getJSON(path) {
+      return new Promise(resolve => { sandbox.pending[path] = resolve; });
+    },
+    pokemonIdFromUrl(url) {
+      return Number(String(url).split("/").filter(Boolean).pop()) || 0;
+    },
+    renderDex() { sandbox.renderCount += 1; },
+    $(selector) {
+      return { set innerHTML(value) { sandbox.errorMessage = value; } };
+    },
+    escapeHTML(value) { return String(value); }
+  };
+  vm.runInNewContext(
+    "let dexTypeRequestId=0;\\n" + source +
+      "\\nthis.loadDexType=loadDexType;" +
+      "\\nthis.getState=()=>({dexFiltered,renderCount,errorMessage:this.errorMessage});",
+    sandbox
+  );
+  return sandbox;
+}
+
+test("Pokédex type filters ignore out-of-order responses", async () => {
+  const harness = loadDexTypeHarness();
+  const older = harness.loadDexType("fire");
+  harness.dexType = "water";
+  const newer = harness.loadDexType("water");
+
+  harness.pending["/type/water"]({
+    pokemon: [{ pokemon: { url: "https://pokeapi.co/api/v2/pokemon/7/" } }]
+  });
+  await newer;
+  harness.pending["/type/fire"]({
+    pokemon: [{ pokemon: { url: "https://pokeapi.co/api/v2/pokemon/4/" } }]
+  });
+  await older;
+
+  const state = harness.getState();
+  assert.deepEqual(Array.from(state.dexFiltered, item => item.name), ["squirtle"]);
+  assert.equal(state.renderCount, 1, "Only the newest filter response should render");
+});
