@@ -28,10 +28,10 @@
         <a class="side-link" href="#regions" data-view-target="regions"><span class="side-icon">⌖</span><span>Region atlas</span><kbd>03</kbd></a>
         <a class="side-link" href="#pokedex" data-view-target="pokedex"><span class="side-icon">◉</span><span>Pokédex</span><kbd>04</kbd></a>
         <a class="side-link" href="#fan-games" data-view-target="fan-games"><span class="side-icon">F</span><span>Fan universe</span><kbd>05</kbd></a>
-        <a class="side-link" href="#emulation-projects" data-view-target="fan-games"><span class="side-icon">⌘</span><span>Emulation lab</span><kbd>07</kbd></a>
-        <a class="side-link" href="#mobile" data-view-target="mobile"><span class="side-icon">▣</span><span>Mobile games</span><kbd>06</kbd></a>
-        <a class="side-link" href="#collections" data-view-target="collections"><span class="side-icon">▤</span><span>Movies · Comics · Toys</span><kbd>07</kbd></a>
-        <a class="side-link" href="#requests" data-view-target="requests"><span class="side-icon">↗</span><span>PC wishboard</span><kbd>08</kbd></a>
+        <a class="side-link" href="#emulation-projects" data-view-target="fan-games" data-section-target="emulation-projects"><span class="side-icon">⌘</span><span>Emulation lab</span><kbd>06</kbd></a>
+        <a class="side-link" href="#mobile" data-view-target="mobile"><span class="side-icon">▣</span><span>Mobile games</span><kbd>07</kbd></a>
+        <a class="side-link" href="#collections" data-view-target="collections"><span class="side-icon">▤</span><span>Movies · Comics · Toys</span><kbd>08</kbd></a>
+        <a class="side-link" href="#requests" data-view-target="requests"><span class="side-icon">↗</span><span>PC wishboard</span><kbd>09</kbd></a>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-region"><span class="region-pulse"></span><span><b>POKÉMON WORLD</b><small>Independent fan project</small></span></div>
@@ -49,7 +49,7 @@
           <span class="topbar-relationship">INDEPENDENT FAN PROJECT</span>
           <a class="topbar-official-link" href="https://www.pokemon.com/" target="_blank" rel="noopener noreferrer" aria-label="Official Pokémon website">Pokémon ↗</a>
           <span class="system-status"><i></i> DATA LINK ACTIVE</span>
-          <button class="topbar-avatar" type="button" aria-label="Trainer profile">PS</button>
+          <button class="topbar-avatar" id="topbar-theme-open" type="button" aria-label="Change region theme" title="Change region theme">PS</button>
         </div>
       </header>
 
@@ -74,8 +74,8 @@
               <div class="hero-red-disc"></div>
               <div class="hero-ring hero-ring-one"></div><div class="hero-ring hero-ring-two"></div>
               <div class="hero-art-label">FEATURED TRAINER PICKS <i>✦</i></div>
-              <img class="dashboard-charizard" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png" alt="Charizard official artwork" fetchpriority="high">
-              <img class="dashboard-pikachu" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="Pikachu official artwork" fetchpriority="high">
+              <img class="dashboard-charizard" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png" data-pokemon-art data-fallback="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/6.png" alt="Charizard official artwork" fetchpriority="high" decoding="async">
+              <img class="dashboard-pikachu" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" data-pokemon-art data-fallback="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pikachu official artwork" fetchpriority="high" decoding="async">
               <div class="hero-art-index">KANTO FIELD NOTES <b>№ 001—151</b></div>
               <div class="floating-art-chip"><span>P</span><b>Pokémon, everywhere.</b></div>
             </div>
@@ -88,9 +88,12 @@
         <div><p class="eyebrow">TODAY IN THE POKÉDEX</p><h2 id="daily-title">Daily field note</h2></div>
       </div>
       <div class="daily-content">
-        <div class="daily-pokemon" id="daily-art"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="" loading="lazy"></div>
-        <div class="daily-fact"><b id="daily-name">Pikachu · #025</b><p id="daily-text">A new Pokédex entry is being fetched. Check back for today's discovery.</p><small id="daily-source">Pokédex entry · Powered by PokéAPI</small></div>
-        <button class="daily-refresh" id="daily-refresh" type="button" aria-label="Refresh daily field note">↻</button>
+        <div class="daily-pokemon" id="daily-art" data-artwork-frame><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" data-pokemon-art alt="" loading="lazy" decoding="async"></div>
+        <div class="daily-fact"><b id="daily-name">Pikachu · #0025</b><p id="daily-text">A new Pokédex entry is being fetched. Check back for today's discovery.</p><small id="daily-source">Pokédex entry · Powered by PokéAPI</small></div>
+        <div class="daily-actions">
+          <button class="daily-open" id="daily-open" type="button" aria-label="Inspect featured Pokémon in Pokédex">Inspect ↗</button>
+          <button class="daily-refresh" id="daily-refresh" type="button" aria-label="Show another daily field note" title="Show another Pokédex note">↻</button>
+        </div>
       </div>
     </section>
             <div class="dashboard-section-head"><div><span class="section-overline">CHOOSE YOUR DESTINATION</span><h2>Jump into a <em>new world.</em></h2></div><a class="section-side-note" href="#regions" data-view-target="regions">OPEN THE REGION ATLAS ↗</a></div>
@@ -184,6 +187,8 @@
           <button class="filter-pill" data-fan-kind="mmo" type="button">Online / MMO</button>
           <button class="filter-pill" data-fan-kind="romhack" type="button">ROM hacks</button>
           <button class="filter-pill" data-fan-kind="3d" type="button">3D projects</button>
+          <button class="filter-pill" data-fan-kind="action" type="button">Action RPG</button>
+          <span class="result-count" id="fan-result-count"></span>
         </div>
         <div class="fan-grid" id="fan-grid"></div>
         <section class="section-wrap content-section" id="emulation-projects">
@@ -210,7 +215,7 @@
         <div class="dex-badge"><span>POKÉ</span><b>DEX</b><i>GOTTA KNOW 'EM</i></div>
       </div>
       <div class="dex-toolbar">
-        <label class="search-field"><span>⌕</span><input id="dex-search" type="search" placeholder="Search by name or National Dex number…" autocomplete="off"><kbd>↵</kbd></label>
+        <label class="search-field"><span>⌕</span><input id="dex-search" type="search" placeholder="Search by name or National Dex number…" autocomplete="off"><kbd>/</kbd></label>
         <select id="dex-type" aria-label="Filter by Pokémon type">
           <option value="all">All types</option>
           <option>normal</option><option>fire</option><option>water</option><option>electric</option><option>grass</option><option>ice</option><option>fighting</option><option>poison</option><option>ground</option><option>flying</option><option>psychic</option><option>bug</option><option>rock</option><option>ghost</option><option>dragon</option><option>dark</option><option>steel</option><option>fairy</option>
@@ -276,7 +281,13 @@
             <p class="form-hint">Requests and votes stay on this device. There is no public server or global vote count yet.</p>
           </form>
           <div class="request-list" id="request-list" aria-label="Local PC game wishlist" aria-live="polite"></div>
-          <div class="message-box"><div><b>Write to Nintendo</b><p>Copy a respectful request message and open Nintendo's official support page.</p></div><button id="copy-request" type="button">Copy message ↗</button></div>
+          <div class="message-box">
+            <div><b>Write to Nintendo</b><p>Copy a respectful request message and open Nintendo's official support page.</p></div>
+            <div class="message-actions">
+              <button id="copy-request" type="button">Copy message</button>
+              <a class="support-link" href="https://en-americas-support.nintendo.com/" target="_blank" rel="noopener noreferrer">Nintendo Support ↗</a>
+            </div>
+          </div>
           <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
         </div>
       </div>

@@ -57,7 +57,8 @@ Poke-Switch/
 │   └── js/
 │       └── app.js
 ├── data/
-│   └── catalogue.js
+│   ├── catalogue.js
+│   └── regions.js
 ├── tests/
 │   └── site.test.cjs
 └── .github/
@@ -84,7 +85,9 @@ node --check assets/js/app.js
 node --test tests/site.test.cjs
 ```
 
-Poke-Switch is not an official Nintendo or Pokémon product. Official brand names appear as outbound resource links only; the Poke-Switch identity remains the primary brand.\n\n## Official links
+Poke-Switch is not an official Nintendo or Pokémon product. Official brand names appear as outbound resource links only; the Poke-Switch identity remains the primary brand.
+
+## Official links
 
 - [Official Pokémon website](https://www.pokemon.com/) — the single primary Pokémon portal link.
 - [Nintendo Pokémon games catalogue](https://www.nintendo.com/us/store/games/pokemon-games/) — Nintendo's current US store catalogue; availability and regional access vary.
