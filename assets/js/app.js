@@ -26,12 +26,15 @@ const escapeHTML = value => String(value == null ? "" : value).replace(/[&<>"']/
 }[char]));
 const safeStorage = {
   get(key, fallback) {
-    try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+    try { const value = localStorage.getItem(key); return value !== null ? JSON.parse(value) : fallback; }
     catch (_) { return fallback; }
   },
-  set(key, value) {
+  set(key, value, options) {
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-    catch (_) { showToast("Browser storage is unavailable. Your change may not be saved."); return false; }
+    catch (_) {
+      if (!options || !options.silent) showToast("Browser storage is unavailable. Your change may not be saved.");
+      return false;
+    }
   }
 };
 function showToast(message) {
@@ -111,6 +114,9 @@ function renderStoreBadges(game) {
 
 
 const GAME_ARTWORK_RULES = [
+  { pattern:/mystery dungeon/i, ids:[448], label:"Lucario" },
+  { pattern:/let'?s go,?\s*eevee/i, ids:[133], label:"Eevee" },
+  { pattern:/let'?s go,?\s*pikachu/i, ids:[25], label:"Pikachu" },
   { pattern:/scarlet|violet/i, ids:[1007,1008], label:"Koraidon + Miraidon" },
   { pattern:/legends\s*[:–-]?\s*z.?a|z.?a\b/i, ids:[718], label:"Zygarde" },
   { pattern:/legends\s*[:–-]?\s*arceus|arceus|hisui/i, ids:[493], label:"Arceus" },
@@ -123,8 +129,7 @@ const GAME_ARTWORK_RULES = [
   { pattern:/sun|moon|alola/i, ids:[791,792], label:"Solgaleo + Lunala" },
   { pattern:/red|blue|yellow|firered|leafgreen|let'?s go|kanto/i, ids:[150], label:"Mewtwo" },
   { pattern:/classic|collection/i, ids:[25,6], label:"Classic favorites" },
-  { pattern:/pokopia/i, ids:[132], label:"Ditto" },
-  { pattern:/mystery dungeon/i, ids:[448], label:"Lucario" }
+  { pattern:/pokopia/i, ids:[132], label:"Ditto" }
 ];
 const REGION_ARTWORK = {
   kanto:{ids:[150],label:"Mewtwo · Kanto"},
@@ -161,7 +166,9 @@ function renderPokemonArtwork(ids, label, imageClass) {
 function bindPokemonArtworkFallbacks(root) {
   if(!root) return;
   root.querySelectorAll("[data-pokemon-art]").forEach(image=>{
-    if(image) image.addEventListener("error",()=>{
+    if(!image || image.dataset.fallbackBound==="true") return;
+    image.dataset.fallbackBound="true";
+    image.addEventListener("error",()=>{
       if(image.dataset.fallback && image.dataset.fallbackUsed!=="true") {
         image.dataset.fallbackUsed="true";
         image.src=image.dataset.fallback;
@@ -216,6 +223,17 @@ function gameReleaseYear(game) {
   const generationYears={1:1996,2:1999,3:2002,4:2006,5:2010,6:2013,7:2016,8:2019,9:2022};
   return generationYears[game.gen] || (game.kind==="upcoming"?2027:9999);
 }
+function resetGameFilters() {
+  gameSearchTerm="";
+  selectedGameGeneration="all";
+  currentGameKind="all";
+  const search=$("#game-search");
+  if (search) search.value="";
+  const gen=$("#game-generation");
+  if (gen) gen.value="all";
+  $$("[data-kind]").forEach(item=>item.classList.toggle("active",item.dataset.kind==="all"));
+  renderGames();
+}
 function renderGames() {
   const query=gameSearchTerm.trim().toLowerCase();
   const chronologicalGames=[...games].sort((left,right)=>gameReleaseYear(left)-gameReleaseYear(right));
@@ -225,14 +243,16 @@ function renderGames() {
       (selectedGameGeneration==="spin-off" && game.kind==="spin-off") ||
       (selectedGameGeneration==="upcoming" && game.kind==="upcoming") ||
       String(game.gen)===selectedGameGeneration;
-    const matchesQuery=!query || [game.title,game.region,game.platform,game.summary].join(" ").toLowerCase().includes(query);
+    const matchesQuery=!query || [game.title,game.region,game.platform,game.summary,String(gameReleaseYear(game))].join(" ").toLowerCase().includes(query);
     return matchesKind && matchesGeneration && matchesQuery;
   });
   const grid=$("#game-grid");
   grid.classList.toggle("list-view",currentGameView==="list");
-  $("#game-result-count").textContent=items.length+" curated entries";
+  $("#game-result-count").textContent=items.length+" curated "+(items.length===1?"entry":"entries");
   if (!items.length) {
-    grid.innerHTML='<div class="empty-state">No games match those filters. Try another title or generation.</div>';
+    grid.innerHTML='<div class="empty-state">No games match those filters. Try another title or generation.<br><button class="button button-ghost" id="game-reset-filters" type="button">Reset filters</button></div>';
+    const resetBtn=$("#game-reset-filters");
+    if (resetBtn) resetBtn.addEventListener("click",resetGameFilters);
     return;
   }
   grid.innerHTML=items.map(game=>{
@@ -241,9 +261,9 @@ function renderGames() {
     return '<article class="game-card">'+
       renderGameArtwork(game)+
       '<div class="game-card-inner">'+
-        '<div class="game-card-top"><span class="game-chip">'+era+'</span><span class="status-chip">'+status+'</span></div>'+
+        '<div class="game-card-top"><span class="game-chip">'+escapeHTML(era)+'</span><span class="status-chip">'+escapeHTML(status)+'</span></div>'+
         '<div class="game-card-heading"><h3>'+escapeHTML(game.title)+'</h3>'+renderStoreBadges(game)+'</div>'+
-        '<p class="game-meta">'+gameReleaseYear(game)+' · '+escapeHTML(game.region)+' · '+escapeHTML(game.platform)+'</p>'+
+        '<p class="game-meta">'+escapeHTML(gameReleaseYear(game))+' · '+escapeHTML(game.region)+' · '+escapeHTML(game.platform)+'</p>'+
         '<div class="game-card-bottom"><span>'+escapeHTML(game.summary)+'</span></div>'+
       '</div>'+
     '</article>';
@@ -271,7 +291,14 @@ function initGames() {
 
 function renderFanGames() {
   const entries=fanProjects.filter(project=>currentFanKind==="all" || project.kind===currentFanKind);
-  $("#fan-grid").innerHTML=entries.map(project=>
+  const countEl=$("#fan-result-count");
+  if (countEl) countEl.textContent=entries.length+" "+(entries.length===1?"project":"projects");
+  const grid=$("#fan-grid");
+  if (!entries.length) {
+    grid.innerHTML='<div class="empty-state">No fan projects match that category.</div>';
+    return;
+  }
+  grid.innerHTML=entries.map(project=>
     '<article class="fan-card">'+
       '<div class="fan-card-head"><span class="fan-type">'+escapeHTML(project.type)+'</span><span class="fan-symbol">F</span></div>'+
       '<h3>'+escapeHTML(project.name)+'</h3>'+
@@ -288,7 +315,7 @@ function renderEmulators() {
       '<div class="fan-card-head"><span class="fan-type">EMULATION PROJECT</span><span class="fan-symbol">E</span></div>'+
       '<h3>'+escapeHTML(item.name)+'</h3>'+
       '<p>'+escapeHTML(item.desc)+'</p>'+
-      '<div class="fan-card-foot"><span class="platform-label">'+escapeHTML(item.status)+'</span>'+externalLink(item.url,"Project / history ↗")+'</div>'+
+      '<div class="fan-card-foot"><span class="platform-label">'+escapeHTML(item.status)+'</span>'+externalLink(item.url,"Project / history")+'</div>'+
     '</article>'
   ).join("");
 }
@@ -334,6 +361,10 @@ function renderCollections() {
   render(cards,"#card-grid","Official card site");
 }
 
+function openThemeDialog() {
+  const dialog=$("#theme-dialog");
+  if (dialog && !dialog.open) dialog.showModal();
+}
 function applyTheme(theme) {
   if (!themes.includes(theme)) theme="league";
   document.body.dataset.theme=theme;
@@ -343,6 +374,7 @@ function applyTheme(theme) {
 }
 function initThemes() {
   const themeGrid=$("#theme-dialog-options");
+  const dialog=$("#theme-dialog");
   themeGrid.innerHTML=themes.map(theme=>
     '<button class="theme-choice" data-theme-choice="'+theme+'" type="button"><i class="theme-dot dot-'+theme+'"></i>'+escapeHTML(themeLabels[theme])+'</button>'
   ).join("");
@@ -356,19 +388,27 @@ function initThemes() {
     const button=event.target.closest("[data-theme-choice]");
     if (!button) return;
     applyTheme(button.dataset.themeChoice);
-    $("#theme-dialog").close();
+    dialog.close();
   });
-  $("#theme-open").addEventListener("click",()=>$("#theme-dialog").showModal());
-  $("#theme-dialog-close").addEventListener("click",()=>$("#theme-dialog").close());
+  $("#theme-open").addEventListener("click",openThemeDialog);
+  const topbarTheme=$("#topbar-theme-open");
+  if (topbarTheme) topbarTheme.addEventListener("click",openThemeDialog);
+  $("#theme-dialog-close").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",event=>{
+    if (event.target===dialog) dialog.close();
+  });
 }
 
 const CACHE_PREFIX="poke-switch:api:";
 const MEMORY_CACHE=new Map();
 async function getJSON(path,ttl=7*24*60*60*1000) {
   const key=CACHE_PREFIX+path;
-  if (MEMORY_CACHE.has(key)) return MEMORY_CACHE.get(key);
+  const now=Date.now();
+  const mem=MEMORY_CACHE.get(key);
+  if (mem && Number.isFinite(mem.savedAt) && mem.savedAt<=now && now-mem.savedAt<ttl) {
+    return mem.value;
+  }
   const cached=safeStorage.get(key,null);
-  const now = Date.now();
   if (
     cached &&
     typeof cached === "object" &&
@@ -377,14 +417,15 @@ async function getJSON(path,ttl=7*24*60*60*1000) {
     now - cached.savedAt < ttl &&
     Object.prototype.hasOwnProperty.call(cached,"value")
   ) {
-    MEMORY_CACHE.set(key,cached.value);
+    MEMORY_CACHE.set(key,{savedAt:cached.savedAt,value:cached.value});
     return cached.value;
   }
   const response=await fetch(POKEAPI+path,{headers:{Accept:"application/json"}});
   if (!response.ok) throw new Error("PokéAPI returned HTTP "+response.status);
   const data=await response.json();
-  MEMORY_CACHE.set(key,data);
-  safeStorage.set(key,{savedAt:Date.now(),value:data});
+  const savedAt=Date.now();
+  MEMORY_CACHE.set(key,{savedAt,value:data});
+  safeStorage.set(key,{savedAt,value:data},{silent:true});
   return data;
 }
 
@@ -394,7 +435,9 @@ let dexFiltered=[];
 let dexType="all";
 let dexQuery="";
 let dexLoading=false;
+let dexControlsBound=false;
 let dexTypeRequestId=0;
+let pokemonDialogRequestId=0;
 function pokemonIdFromUrl(url) {
   const parts=String(url).split("/").filter(Boolean);
   return Number(parts[parts.length-1]) || 0;
@@ -409,32 +452,55 @@ function typePills(types) {
     return '<span class="type-badge type-'+escapeHTML(name)+'">'+escapeHTML(name)+'</span>';
   }).join("");
 }
+function resetDexFilters() {
+  dexQuery="";
+  dexType="all";
+  const search=$("#dex-search");
+  if (search) search.value="";
+  const typeSelect=$("#dex-type");
+  if (typeSelect) typeSelect.value="all";
+  applyDexFilters();
+}
 function renderDex() {
   const grid=$("#dex-grid");
   const items=dexFiltered.slice(0,dexVisible);
   $("#dex-count").textContent=dexFiltered.length.toLocaleString()+" Pokémon in this result";
   $("#dex-load-more").hidden=dexVisible>=dexFiltered.length;
   if (!items.length) {
-    grid.innerHTML='<div class="empty-state">No Pokémon found. Try a different name, number or type.</div>';
+    const resetMarkup=pokemonList.length ? '<br><button class="button button-ghost" id="dex-reset-filters" type="button">Reset filters</button>' : "";
+    grid.innerHTML='<div class="empty-state">No Pokémon found. Try a different name, number or type.'+resetMarkup+'</div>';
+    const resetBtn=$("#dex-reset-filters");
+    if (resetBtn) resetBtn.addEventListener("click",resetDexFilters);
     return;
   }
   grid.innerHTML=items.map(item=>
-    '<button class="dex-card" type="button" data-pokemon-id="'+item.id+'" aria-label="Open '+escapeHTML(item.name)+' details">'+
+    '<button class="dex-card" type="button" data-pokemon-id="'+item.id+'" aria-label="Open '+escapeHTML(item.name.replace(/-/g," "))+' details">'+
       '<div class="dex-card-top"><span class="dex-number">'+shortDexNumber(item.id)+'</span><span class="dex-card-label">POKÉMON CARD</span></div>'+
-      '<div class="dex-art"><img src="'+spriteUrl(item.id)+'" alt="Official artwork of '+escapeHTML(item.name.replace(/-/g," "))+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+item.id+'.png\'"></div>'+
+      '<div class="dex-art" data-artwork-frame><img src="'+spriteUrl(item.id)+'" data-pokemon-art data-fallback="'+pokemonSpriteURL(item.id)+'" alt="Official artwork of '+escapeHTML(item.name.replace(/-/g," "))+'" loading="lazy" decoding="async"></div>'+
       '<div class="dex-card-info"><span class="dex-name">'+escapeHTML(item.name.replace(/-/g," "))+'</span>'+
       '<span class="dex-card-footer">NATIONAL POKÉDEX <span>↗</span></span></div>'+
     '</button>'
   ).join("");
+  bindPokemonArtworkFallbacks(grid);
   grid.querySelectorAll("[data-pokemon-id]").forEach(button=>button.addEventListener("click",()=>openPokemon(Number(button.dataset.pokemonId))));
 }
 function applyDexFilters() {
   if (dexType === "all") dexTypeRequestId += 1;
-  const query=dexQuery.trim().toLowerCase().replace(/^#/,"");
+  const rawQuery=dexQuery.trim().toLowerCase();
+  const textQuery=rawQuery.replace(/-/g," ");
+  const strippedHash=rawQuery.replace(/^#/,"");
+  const numQuery=strippedHash.replace(/^0+(?=\d)/,"");
+  const isNumericQuery=/^\d+$/.test(strippedHash);
   dexFiltered=pokemonList.filter(item=>{
-    const nameMatch=item.name.includes(query);
-    const idMatch=query && String(item.id).includes(query);
-    return (!query || nameMatch || idMatch);
+    if (!rawQuery) return true;
+    const normalizedName=item.name.toLowerCase();
+    const nameMatch=normalizedName.includes(rawQuery) || normalizedName.replace(/-/g," ").includes(textQuery);
+    const idMatch=isNumericQuery && (
+      strippedHash.startsWith("0")
+        ? (String(item.id)===numQuery || String(item.id).padStart(4,"0").startsWith(strippedHash))
+        : String(item.id).includes(strippedHash)
+    );
+    return nameMatch || idMatch;
   });
   dexVisible=30;
   if (dexType!=="all") loadDexType(dexType);
@@ -445,80 +511,113 @@ async function loadDexType(type) {
   try {
     const response=await getJSON("/type/"+encodeURIComponent(type));
     if (requestId!==dexTypeRequestId || type!==dexType) return;
-    const ids=new Set(response.pokemon.map(entry=>pokemonIdFromUrl(entry.pokemon.url)));
-    dexFiltered=pokemonList.filter(item=>ids.has(item.id) && (!dexQuery.trim() || item.name.includes(dexQuery.trim().toLowerCase()) || String(item.id).includes(dexQuery.trim().toLowerCase().replace(/^#/,""))));
+    const entries=Array.isArray(response && response.pokemon) ? response.pokemon : [];
+    const ids=new Set(entries.map(entry=>pokemonIdFromUrl(entry && entry.pokemon && entry.pokemon.url)));
+    const rawQuery=dexQuery.trim().toLowerCase();
+    const textQuery=rawQuery.replace(/-/g," ");
+    const strippedHash=rawQuery.replace(/^#/,"");
+    const numQuery=strippedHash.replace(/^0+(?=\d)/,"");
+    const isNumericQuery=/^\d+$/.test(strippedHash);
+    dexFiltered=pokemonList.filter(item=>{
+      if (!ids.has(item.id)) return false;
+      if (!rawQuery) return true;
+      const normalizedName=item.name.toLowerCase();
+      const nameMatch=normalizedName.includes(rawQuery) || normalizedName.replace(/-/g," ").includes(textQuery);
+      const idMatch=isNumericQuery && (
+        strippedHash.startsWith("0")
+          ? (String(item.id)===numQuery || String(item.id).padStart(4,"0").startsWith(strippedHash))
+          : String(item.id).includes(strippedHash)
+      );
+      return nameMatch || idMatch;
+    });
     renderDex();
   } catch(error) {
     if (requestId!==dexTypeRequestId || type!==dexType) return;
     $("#dex-grid").innerHTML='<div class="empty-state">Type filter is unavailable right now. '+escapeHTML(error.message)+'</div>';
+    const countEl=$("#dex-count");
+    if (countEl) countEl.textContent="Type filter unavailable";
+    const moreBtn=$("#dex-load-more");
+    if (moreBtn) moreBtn.hidden=true;
   }
 }
 async function initDex() {
+  if (!dexControlsBound) {
+    dexControlsBound=true;
+    $("#dex-search").addEventListener("input",event=>{
+      dexQuery=event.target.value;
+      applyDexFilters();
+    });
+    $("#dex-type").addEventListener("change",event=>{
+      dexType=event.target.value;
+      applyDexFilters();
+    });
+    $("#dex-load-more").addEventListener("click",()=>{
+      dexVisible+=30;
+      renderDex();
+    });
+    $("#random-pokemon").addEventListener("click",async()=>{
+      if (!pokemonList.length) {showToast("The Pokédex is still loading.");return;}
+      const item=pokemonList[Math.floor(Math.random()*pokemonList.length)];
+      await openPokemon(item.id);
+    });
+  }
   if (dexLoading) return;
   dexLoading=true;
   $("#dex-grid").innerHTML='<div class="empty-state">Loading the National Pokédex…</div>';
   try {
     const data=await getJSON("/pokemon-species?limit="+DEX_LIMIT+"&offset=0");
-    pokemonList=data.results.map(item=>({name:item.name,id:pokemonIdFromUrl(item.url)})).filter(item=>item.id>0);
+    const results=Array.isArray(data && data.results) ? data.results : [];
+    pokemonList=results.map(item=>({name:item.name,id:pokemonIdFromUrl(item.url)})).filter(item=>item.id>0);
     pokemonList.sort((a,b)=>a.id-b.id);
-    dexFiltered=pokemonList;
-    $("#dex-count").textContent=pokemonList.length.toLocaleString()+" Pokémon indexed";
-    renderDex();
+    if (dexQuery.trim() || dexType!=="all") {
+      applyDexFilters();
+    } else {
+      dexFiltered=pokemonList;
+      $("#dex-count").textContent=pokemonList.length.toLocaleString()+" Pokémon indexed";
+      renderDex();
+    }
   } catch(error) {
+    $("#dex-count").textContent="Pokédex offline";
+    $("#dex-load-more").hidden=true;
     $("#dex-grid").innerHTML='<div class="empty-state">The live Pokédex could not connect. Check your connection and retry.<br><button class="button button-ghost" id="dex-retry" type="button">Retry</button></div>';
     const retry=$("#dex-retry");
     if (retry) retry.addEventListener("click",()=>{dexLoading=false;initDex();});
   } finally {
     dexLoading=false;
   }
-  $("#dex-search").addEventListener("input",event=>{
-    dexQuery=event.target.value;
-    if (dexType==="all") applyDexFilters(); else loadDexType(dexType);
-  });
-  $("#dex-type").addEventListener("change",event=>{
-    dexType=event.target.value;
-    applyDexFilters();
-  });
-  $("#dex-load-more").addEventListener("click",()=>{
-    dexVisible+=30;
-    renderDex();
-  });
-  $("#random-pokemon").addEventListener("click",async()=>{
-    if (!pokemonList.length) {showToast("The Pokédex is still loading.");return;}
-    const item=pokemonList[Math.floor(Math.random()*pokemonList.length)];
-    await openPokemon(item.id);
-  });
 }
 async function openPokemon(id) {
   const dialog=$("#pokemon-dialog");
   const content=$("#pokemon-dialog-content");
-  content.innerHTML='<div class="empty-state">Loading Pokémon #'+id+'…</div>';
-  dialog.showModal();
+  const requestId=++pokemonDialogRequestId;
+  content.innerHTML='<h2 id="pokemon-dialog-title" class="sr-only">Loading Pokémon '+shortDexNumber(id)+'</h2><div class="empty-state">Loading Pokémon '+shortDexNumber(id)+'…</div>';
+  if (!dialog.open) dialog.showModal();
   try {
     const results=await Promise.all([
       getJSON("/pokemon/"+id,24*60*60*1000),
       getJSON("/pokemon-species/"+id,7*24*60*60*1000)
     ]);
+    if (requestId!==pokemonDialogRequestId || !dialog.open) return;
     const pokemon=results[0],species=results[1];
     const entry=(species.flavor_text_entries||[]).find(item=>item.language.name==="en" && item.version.name==="scarlet") ||
       (species.flavor_text_entries||[]).find(item=>item.language.name==="en") || null;
     const flavor=entry?entry.flavor_text.replace(/[\f\n\r]/g," "):"No English Pokédex entry is available for this Pokémon.";
-    const artwork=pokemon.sprites.other && pokemon.sprites.other["official-artwork"];
-    const home=pokemon.sprites.other && pokemon.sprites.other.home;
+    const artwork=pokemon.sprites && pokemon.sprites.other && pokemon.sprites.other["official-artwork"];
+    const home=pokemon.sprites && pokemon.sprites.other && pokemon.sprites.other.home;
     const gallery=[
       {label:"Official artwork",kind:"OFFICIAL ART",src:artwork && artwork.front_default},
       {label:"Shiny artwork",kind:"SHINY ART",src:artwork && artwork.front_shiny},
       {label:"HOME render",kind:"HOME RENDER",src:home && home.front_default},
       {label:"Shiny HOME render",kind:"SHINY HOME",src:home && home.front_shiny},
-      {label:"Classic sprite",kind:"SPRITE",src:pokemon.sprites.front_default},
-      {label:"Shiny sprite",kind:"SHINY SPRITE",src:pokemon.sprites.front_shiny}
+      {label:"Classic sprite",kind:"SPRITE",src:pokemon.sprites && pokemon.sprites.front_default},
+      {label:"Shiny sprite",kind:"SHINY SPRITE",src:pokemon.sprites && pokemon.sprites.front_shiny}
     ].map(item=>({...item,src:safeHttpUrl(item.src)}))
       .filter((item,index,list)=>item.src && list.findIndex(other=>other.src===item.src)===index);
     if(!gallery.length) gallery.push({label:"Official artwork",kind:"OFFICIAL ART",src:spriteUrl(id)});
-    const stats=pokemon.stats.map(stat=>{
+    const stats=(pokemon.stats||[]).map(stat=>{
       const name=stat.stat.name.replace("special-","sp. ");
       const value=stat.base_stat;
-      return '<div class="stat-row"><span>'+escapeHTML(name)+'</span><span class="stat-track"><span class="stat-fill" style="display:block;width:'+Math.min(100,value/2)+'%"></span></span><b>'+value+'</b></div>';
+      return '<div class="stat-row"><span>'+escapeHTML(name)+'</span><span class="stat-track"><span class="stat-fill" style="display:block;width:'+Math.min(100,value/2)+'%"></span></span><b>'+escapeHTML(value)+'</b></div>';
     }).join("");
     const thumbnails=gallery.map((image,index)=>
       '<button class="gallery-thumb '+(index===0?"active":"")+'" type="button" data-gallery-index="'+index+'" aria-label="Show '+escapeHTML(image.label)+'" aria-pressed="'+(index===0)+'">'+
@@ -528,7 +627,7 @@ async function openPokemon(id) {
       '<div class="pokemon-lightbox-layout">'+
         '<section class="pokemon-gallery-panel" aria-label="Pokémon artwork gallery">'+
           '<div class="pokemon-gallery-heading"><span class="gallery-kicker">SPECIMEN VISUAL ARCHIVE</span><span class="gallery-kind" id="gallery-kind">'+escapeHTML(gallery[0].kind)+'</span></div>'+
-          '<div class="pokemon-gallery-stage"><div class="gallery-stage-disc"></div><img id="pokemon-gallery-main" src="'+escapeHTML(gallery[0].src)+'" alt="Official artwork of '+escapeHTML(pokemon.name.replace(/-/g," "))+'" decoding="async"></div>'+
+          '<div class="pokemon-gallery-stage" data-artwork-frame><div class="gallery-stage-disc"></div><img id="pokemon-gallery-main" src="'+escapeHTML(gallery[0].src)+'" data-pokemon-art data-fallback="'+pokemonSpriteURL(id)+'" alt="Official artwork of '+escapeHTML(pokemon.name.replace(/-/g," "))+'" decoding="async"></div>'+
           '<div class="pokemon-gallery-thumbs" role="group" aria-label="Available artwork and sprite views">'+thumbnails+'</div>'+
           '<p class="gallery-source-note">Available artwork and sprites served by the PokéAPI sprite collection. Some Pokémon have fewer image variants.</p>'+
         '</section>'+
@@ -542,12 +641,16 @@ async function openPokemon(id) {
           '<p class="source-note">Species entry and base stats from PokéAPI. Descriptions can vary by game version.</p>'+
         '</aside>'+
       '</div>';
+    bindPokemonArtworkFallbacks(content);
     content.querySelectorAll("[data-gallery-index]").forEach(button=>button.addEventListener("click",()=>{
       const selected=gallery[Number(button.dataset.galleryIndex)];
       if(!selected) return;
       const main=$("#pokemon-gallery-main",content);
-      main.src=selected.src;
-      main.alt=selected.label+" of "+pokemon.name.replace(/-/g," ");
+      if (main) {
+        main.dataset.fallbackUsed="false";
+        main.src=selected.src;
+        main.alt=selected.label+" of "+pokemon.name.replace(/-/g," ");
+      }
       $("#gallery-kind",content).textContent=selected.kind;
       content.querySelectorAll("[data-gallery-index]").forEach(item=>{
         const active=item===button;
@@ -556,33 +659,51 @@ async function openPokemon(id) {
       });
     }));
   } catch(error) {
-    content.innerHTML='<div class="empty-state">Could not load this Pokémon right now. '+escapeHTML(error.message)+'</div>';
+    if (requestId!==pokemonDialogRequestId || !dialog.open) return;
+    content.innerHTML='<h2 id="pokemon-dialog-title" class="sr-only">Pokémon unavailable</h2><div class="empty-state">Could not load this Pokémon right now. '+escapeHTML(error.message)+'</div>';
   }
 }
 function initDexDialog() {
-  $("#pokemon-dialog-close").addEventListener("click",()=>$("#pokemon-dialog").close());
-  $("#pokemon-dialog").addEventListener("click",event=>{
-    if (event.target===$("#pokemon-dialog")) $("#pokemon-dialog").close();
+  const dialog=$("#pokemon-dialog");
+  $("#pokemon-dialog-close").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",event=>{
+    if (event.target===dialog) dialog.close();
   });
 }
 
-async function loadDailyFact() {
+let currentDailyPokemonId=25;
+let dailyFactLoaded=false;
+let dailyFactRequestId=0;
+function dailyPokemonIdForToday() {
   const day=Math.floor(Date.now()/86400000);
-  const id=(day%1025)+1;
+  return (day%1025)+1;
+}
+async function loadDailyFact(customId) {
+  const id=Number.isInteger(customId) && customId>=1 && customId<=1025 ? customId : dailyPokemonIdForToday();
+  const requestId=++dailyFactRequestId;
   const art=$("#daily-art");
   $("#daily-name").textContent="Loading today's entry…";
   $("#daily-text").textContent="Looking up a Pokédex entry for today.";
   try {
     const values=await Promise.all([getJSON("/pokemon/"+id),getJSON("/pokemon-species/"+id)]);
+    if (requestId!==dailyFactRequestId) return;
     const pokemon=values[0],species=values[1];
     const entries=(species.flavor_text_entries||[]).filter(item=>item.language.name==="en");
     const chosen=entries.find(item=>item.version.name==="scarlet") || entries[0];
-    $("#daily-name").textContent=pokemon.name.replace(/-/g," ")+" · "+shortDexNumber(id);
-    $("#hero-daily-name").textContent=pokemon.name.replace(/-/g," ");
+    const displayName=pokemon.name.replace(/-/g," ");
+    currentDailyPokemonId=id;
+    dailyFactLoaded=true;
+    $("#daily-name").textContent=displayName+" · "+shortDexNumber(id);
     $("#daily-text").textContent=chosen?chosen.flavor_text.replace(/[\f\n\r]/g," "):"Discover this Pokémon in the Pokédex.";
     $("#daily-source").textContent=(chosen?"Pokédex entry · "+chosen.version.name:"Pokédex entry")+" · Powered by PokéAPI";
-    art.innerHTML='<img src="'+spriteUrl(id)+'" alt="" loading="lazy">';
+    if (art) {
+      art.classList.remove("artwork-unavailable");
+      art.innerHTML='<img src="'+spriteUrl(id)+'" data-pokemon-art data-fallback="'+pokemonSpriteURL(id)+'" alt="Official artwork of '+escapeHTML(displayName)+'" loading="lazy" decoding="async">';
+      bindPokemonArtworkFallbacks(art);
+    }
   } catch(error) {
+    if (requestId!==dailyFactRequestId) return;
+    dailyFactLoaded=false;
     $("#daily-name").textContent="Daily entry unavailable";
     $("#daily-text").textContent="The Pokédex service could not be reached. The rest of Poke-Switch still works.";
     $("#daily-source").textContent="Try again when the connection is available.";
@@ -590,7 +711,17 @@ async function loadDailyFact() {
 }
 function initDaily() {
   loadDailyFact();
-  $("#daily-refresh").addEventListener("click",loadDailyFact);
+  $("#daily-refresh").addEventListener("click",()=>{
+    if (!dailyFactLoaded) {
+      loadDailyFact();
+      return;
+    }
+    let nextId=Math.floor(Math.random()*1025)+1;
+    if (nextId===currentDailyPokemonId) nextId=(nextId%1025)+1;
+    loadDailyFact(nextId);
+  });
+  const dailyOpen=$("#daily-open");
+  if (dailyOpen) dailyOpen.addEventListener("click",()=>openPokemon(currentDailyPokemonId));
 }
 
 const defaultRequests=[
@@ -601,13 +732,16 @@ const defaultRequests=[
 ];
 let requests=normalizeWishboard(safeStorage.get("poke-switch:requests",null),defaultRequests);
 let votedRequests=normalizeVotedRequests(safeStorage.get("poke-switch:voted",[]),new Set(requests.map(request=>request.id)));
+function sortedRequests() {
+  return requests.slice().sort((a,b)=>(Number(b.votes)||0)-(Number(a.votes)||0) || String(a.title||"").localeCompare(String(b.title||"")));
+}
 function saveRequests() {
   safeStorage.set("poke-switch:requests",requests);
   safeStorage.set("poke-switch:voted",Array.from(votedRequests));
 }
-function renderRequests() {
+function renderRequests(focusVoteId) {
   const list=$("#request-list");
-  const sorted=requests.slice().sort((a,b)=>(Number(b.votes)||0)-(Number(a.votes)||0) || String(a.title||"").localeCompare(String(b.title||"")));
+  const sorted=sortedRequests();
   if (!sorted.length) {
     list.innerHTML='<div class="empty-state">No requests yet. Add the first PC release wish.</div>';
     return;
@@ -620,11 +754,19 @@ function renderRequests() {
       '<div class="wish-copy"><span class="wish-copy-kicker">PC RELEASE WISH</span>'+
       '<span class="request-title">'+escapeHTML(request.title)+'</span>'+
       '<span class="request-votes">'+votes+' local vote'+(votes===1?"":"s")+'</span></div>'+
-      '<button class="vote-button '+(voted?"voted":"")+'" type="button" data-vote="'+escapeHTML(request.id)+'" aria-label="'+(voted?"Remove your vote":"Vote for")+' '+escapeHTML(request.title)+'" aria-pressed="'+voted+'">'+(voted?"✓":"↑")+'</button>'+
+      '<div class="wish-actions">'+
+        '<button class="vote-button '+(voted?"voted":"")+'" type="button" data-vote="'+escapeHTML(request.id)+'" aria-label="'+(voted?"Remove your vote":"Vote for")+' '+escapeHTML(request.title)+'" aria-pressed="'+voted+'">'+(voted?"✓":"↑")+'</button>'+
+        '<button class="remove-wish-button" type="button" data-remove="'+escapeHTML(request.id)+'" aria-label="Remove '+escapeHTML(request.title)+' from local wishboard" title="Remove from local wishboard">×</button>'+
+      '</div>'+
     '</article>';
   }).join("");
   bindPokemonArtworkFallbacks(list);
   list.querySelectorAll("[data-vote]").forEach(button=>button.addEventListener("click",()=>toggleVote(button.dataset.vote)));
+  list.querySelectorAll("[data-remove]").forEach(button=>button.addEventListener("click",()=>removeRequest(button.dataset.remove)));
+  if (focusVoteId) {
+    const btn=Array.from(list.querySelectorAll("[data-vote]")).find(el=>el.dataset.vote===focusVoteId);
+    if (btn) btn.focus();
+  }
 }
 function toggleVote(id) {
   const request=requests.find(item=>item.id===id);
@@ -637,7 +779,22 @@ function toggleVote(id) {
     request.votes=Math.min(MAX_LOCAL_VOTES,(Number(request.votes)||0)+1);
   }
   saveRequests();
+  renderRequests(id);
+}
+function removeRequest(id) {
+  const index=requests.findIndex(item=>item.id===id);
+  if (index<0) return;
+  const removed=requests[index];
+  requests.splice(index,1);
+  votedRequests.delete(id);
+  saveRequests();
   renderRequests();
+  showToast('Removed "'+removed.title+'" from your local wishboard.');
+}
+let wishIdCounter=0;
+function createWishId() {
+  wishIdCounter+=1;
+  return "wish-"+Date.now().toString(36)+"-"+wishIdCounter.toString(36)+"-"+Math.random().toString(36).slice(2,6);
 }
 function initRequests() {
   renderRequests();
@@ -649,14 +806,14 @@ function initRequests() {
     const existing=requests.find(item=>item.title.toLowerCase()===title.toLowerCase());
     if (existing) {showToast("That request is already on your wishboard.");input.value="";return;}
     if (requests.length>=MAX_LOCAL_REQUESTS) {showToast("This browser wishboard has reached the 200-request limit.");return;}
-    requests.push({id:"wish-"+Date.now().toString(36),title,votes:0});
+    requests.push({id:createWishId(),title,votes:0});
     saveRequests();
     renderRequests();
     input.value="";
     showToast("Added to your local PC wishboard.");
   });
   $("#copy-request").addEventListener("click",async()=>{
-    const top=requests.slice().sort((a,b)=>b.votes-a.votes).slice(0,4).map((item,index)=>(index+1)+". "+item.title).join("\n");
+    const top=sortedRequests().slice(0,4).map((item,index)=>(index+1)+". "+item.title).join("\n");
     const message="Hello Nintendo team,\n\nI would love to see official Pokémon games become available on PC, alongside Nintendo platforms. My most-requested titles are:\n"+(top||"A Pokémon game collection for PC.")+"\n\nPlease consider PC releases or official PC versions in the future. Thank you for listening to fans.\n\n— A Pokémon player";
     try {
       await navigator.clipboard.writeText(message);
@@ -684,30 +841,47 @@ const VIEW_META = {
   collections:{title:"Movies, comics & toys",kicker:"MEDIA AND COLLECTIBLES"},
   requests:{title:"PC wishboard",kicker:"COMMUNITY REQUESTS"}
 };
+const SECTION_ROUTES = {
+  "emulation-projects":{view:"fan-games",sectionId:"emulation-projects",title:"Emulation lab",kicker:"PRESERVATION & ENGINEERING"}
+};
 
 function showView(name, updateHistory=false) {
-  const viewName=Object.prototype.hasOwnProperty.call(VIEW_META,name)?name:"discover";
+  const sectionRoute=Object.prototype.hasOwnProperty.call(SECTION_ROUTES,name)?SECTION_ROUTES[name]:null;
+  const viewName=sectionRoute?sectionRoute.view:(Object.prototype.hasOwnProperty.call(VIEW_META,name)?name:"discover");
+  const routeKey=sectionRoute?name:viewName;
   $$(".app-view").forEach(view=>{
     const active=view.dataset.view===viewName;
     view.hidden=!active;
     view.classList.toggle("is-active",active);
   });
   $$(".side-link[data-view-target]").forEach(link=>{
-    const active=link.dataset.viewTarget===viewName;
+    const sectionTarget=link.dataset.sectionTarget || "";
+    const active=sectionTarget ? routeKey===sectionTarget : (link.dataset.viewTarget===viewName && !sectionRoute);
     link.classList.toggle("active",active);
     if(active) link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const meta=VIEW_META[viewName];
+  const meta=sectionRoute || VIEW_META[viewName];
   $("#page-heading").textContent=meta.title;
   $("#page-kicker").textContent=meta.kicker;
   document.title="Poke-Switch — "+meta.title;
   document.body.dataset.currentView=viewName;
   const activeView=$('.app-view[data-view="'+viewName+'"]');
-  if(activeView) activeView.scrollTop=0;
+  if(activeView) {
+    if(sectionRoute) {
+      const targetSection=document.getElementById(sectionRoute.sectionId);
+      if(targetSection) {
+        const targetTop=Math.max(0, targetSection.offsetTop - 24);
+        activeView.scrollTop=targetTop;
+      }
+    } else {
+      activeView.scrollTop=0;
+    }
+  }
   const main=$("#app-main");
   if(main) main.scrollTop=0;
-  if(updateHistory) history.pushState({view:viewName},"","#"+viewName);
+  const targetHash="#"+routeKey;
+  if(updateHistory && location.hash!==targetHash) history.pushState({view:routeKey},"",targetHash);
 }
 
 function renderRegions() {
@@ -717,17 +891,22 @@ function renderRegions() {
     grid.innerHTML='<div class="empty-state">The region atlas data is unavailable.</div>';
     return;
   }
-  grid.innerHTML=regions.map((region,index)=>
-    '<button class="region-card" type="button" data-region-id="'+escapeHTML(region.id)+'" aria-label="Open the '+escapeHTML(region.name)+' region map">'+
-      '<span class="region-card-number">0'+(index+1)+'</span>'+
+  grid.innerHTML=regions.map((region,index)=>{
+    const imageUrl=safeHttpUrl(region.image);
+    const artMarkup=imageUrl
+      ? '<span class="region-card-art"><img src="'+escapeHTML(imageUrl)+'" alt="'+escapeHTML(region.imageAlt)+'" loading="lazy" decoding="async"></span>'
+      : '<span class="region-card-art map-unavailable"></span>';
+    return '<button class="region-card" type="button" data-region-id="'+escapeHTML(region.id)+'" aria-label="Open the '+escapeHTML(region.name)+' region map">'+
+      '<span class="region-card-number">'+String(index+1).padStart(2,"0")+'</span>'+
       '<span class="region-card-generation">GEN '+escapeHTML(region.generation)+'</span>'+
-      '<span class="region-card-art"><img src="'+escapeHTML(region.image)+'" alt="'+escapeHTML(region.imageAlt)+'" loading="lazy" decoding="async"></span>'+
+      artMarkup+
       '<span class="region-card-copy"><b>'+escapeHTML(region.name)+'</b><small>'+escapeHTML(region.games)+'</small><span class="region-card-open">EXPLORE MAP <i>↗</i></span></span>'+
-    '</button>'
-  ).join("");
+    '</button>';
+  }).join("");
   grid.querySelectorAll("[data-region-id]").forEach(button=>button.addEventListener("click",()=>openRegion(button.dataset.regionId)));
   grid.querySelectorAll("img").forEach(image=>image.addEventListener("error",()=>{
-    image.closest(".region-card-art").classList.add("map-unavailable");
+    const art=image.closest(".region-card-art");
+    if(art) art.classList.add("map-unavailable");
     image.remove();
   },{once:true}));
 }
@@ -755,7 +934,7 @@ function openRegion(id) {
     '<div class="region-dialog-layout">'+
       '<section class="region-dialog-map">'+
         '<div class="region-dialog-map-top"><span>REGION MAP / GEN '+escapeHTML(region.generation)+'</span>'+sourceLink+'</div>'+
-        '<div class="region-map-frame">'+mapImage+'</div>'+
+        '<div class="region-map-frame'+(imageUrl?"":" map-unavailable")+'">'+mapImage+'</div>'+
         '<p class="region-map-caption">'+escapeHTML(region.sourceLabel)+'</p>'+
       '</section>'+
       '<aside class="region-dialog-copy">'+
@@ -769,11 +948,14 @@ function openRegion(id) {
       '</aside>'+
     '</div>';
   const image=$(".region-map-frame img",content);
-  image.addEventListener("error",()=>{
-    image.closest(".region-map-frame").classList.add("map-unavailable");
-    image.remove();
-  },{once:true});
-  dialog.showModal();
+  if(image) {
+    image.addEventListener("error",()=>{
+      const frame=image.closest(".region-map-frame");
+      if(frame) frame.classList.add("map-unavailable");
+      image.remove();
+    },{once:true});
+  }
+  if(!dialog.open) dialog.showModal();
 }
 
 function initRegionDialog() {
@@ -800,7 +982,7 @@ function initNavigation() {
     if(!link) return;
     if(event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    showView(link.dataset.viewTarget,true);
+    showView(link.dataset.sectionTarget || link.dataset.viewTarget,true);
     closeMobileNavigation();
   });
   toggle.addEventListener("click",()=>{
@@ -820,16 +1002,23 @@ function initNavigation() {
   showView(initial||"discover",false);
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape") closeMobileNavigation();
-    if(event.key==="/" && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)) {
-      event.preventDefault();
+    const activeEl=document.activeElement;
+    const activeTag=activeEl ? activeEl.tagName : "";
+    const inEditable=Boolean(activeEl && activeEl.isContentEditable);
+    if(event.key==="/" && !["INPUT","TEXTAREA","SELECT"].includes(activeTag) && !inEditable && !document.querySelector("dialog[open]")) {
       const current=document.body.dataset.currentView;
       const target=current==="pokedex"?"#dex-search":current==="games"?"#game-search":null;
-      if(target) $(target).focus();
+      const input=target ? $(target) : null;
+      if(input) {
+        event.preventDefault();
+        input.focus();
+      }
     }
   });
 }
 
 function initApp() {
+  bindPokemonArtworkFallbacks(document);
   initGames();
   renderRegions();
   initRegionDialog();

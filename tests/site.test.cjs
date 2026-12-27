@@ -391,3 +391,140 @@ test("Pokédex type filters ignore out-of-order responses", async () => {
   assert.deepEqual(Array.from(state.dexFiltered, item => item.name), ["squirtle"]);
   assert.equal(state.renderCount, 1, "Only the newest filter response should render");
 });
+
+test("daily field note populates cleanly without crashing on missing DOM nodes", async () => {
+  assert.doesNotMatch(app, /#hero-daily-name/);
+  const start = app.indexOf("let currentDailyPokemonId=");
+  const end = app.indexOf("\nfunction initDaily()", start);
+  assert.ok(start >= 0 && end > start, "loadDailyFact block must exist");
+  const elements = {
+    "#daily-art": { classList: { remove() {} }, innerHTML: "" },
+    "#daily-name": { textContent: "" },
+    "#daily-text": { textContent: "" },
+    "#daily-source": { textContent: "" }
+  };
+  const sandbox = {
+    Date,
+    Number,
+    Math,
+    $(sel) { return elements[sel] || null; },
+    async getJSON(path) {
+      if (path.startsWith("/pokemon/")) return { name: "mr-mime" };
+      return { flavor_text_entries: [{ language: { name: "en" }, version: { name: "scarlet" }, flavor_text: "A mime\fentry." }] };
+    },
+    shortDexNumber(id) { return "#" + String(id).padStart(4, "0"); },
+    spriteUrl(id) { return "https://example.com/art/" + id + ".png"; },
+    pokemonSpriteURL(id) { return "https://example.com/sprite/" + id + ".png"; },
+    escapeHTML(v) { return String(v); },
+    bindPokemonArtworkFallbacks() {}
+  };
+  vm.runInNewContext(app.slice(start, end) + "\nthis.loadDailyFact=loadDailyFact;", sandbox);
+  await sandbox.loadDailyFact(122);
+  assert.equal(elements["#daily-name"].textContent, "mr mime · #0122");
+  assert.equal(elements["#daily-text"].textContent, "A mime entry.");
+  assert.match(elements["#daily-source"].textContent, /scarlet/);
+  assert.match(elements["#daily-art"].innerHTML, /data-pokemon-art/);
+});
+
+test("sidebar shortcuts are sequential 01-09 and Emulation lab routes as a dedicated section", () => {
+  const sideNav = html.match(/<nav class="side-nav"[\s\S]*?<\/nav>/)[0];
+  const kbds = [...sideNav.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map(m => m[1]);
+  assert.deepEqual(kbds, ["01","02","03","04","05","06","07","08","09"]);
+  assert.match(sideNav, /href="#emulation-projects"[^>]*data-section-target="emulation-projects"/);
+  assert.match(app, /SECTION_ROUTES/);
+  assert.match(app, /"emulation-projects":\{view:"fan-games"/);
+});
+
+test("every fan project kind in catalogue has a matching filter pill in index.html", () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(catalogue, sandbox, { filename: "data/catalogue.js" });
+  const dataKinds = new Set(sandbox.window.PokeSwitchData.fanProjects.map(p => p.kind));
+  const htmlKinds = new Set([...html.matchAll(/data-fan-kind="([^"]+)"/g)].map(m => m[1]));
+  for (const kind of dataKinds) {
+    assert.ok(htmlKinds.has(kind), "Missing fan filter button for kind: " + kind);
+  }
+});
+
+test("emulator links do not render duplicate external arrows", () => {
+  assert.match(app, /externalLink\(item\.url,"Project \/ history"\)/);
+  assert.doesNotMatch(app, /externalLink\(item\.url,"Project \/ history ↗"\)/);
+});
+
+test("region themes define distinct visual accent colors and wire hero/nav to CSS variables", () => {
+  const tail = css.slice(css.indexOf("/* Region theme palettes"));
+  const accents = [...tail.matchAll(/body\[data-theme="[a-z]+"\]\{[^}]*--accent:(#[0-9a-f]{6})/gi)].map(m => m[1].toLowerCase());
+  assert.equal(accents.length, 10, "All 10 themes must define an accent color");
+  assert.ok(new Set(accents).size >= 9, "Region themes should use distinct accent colors");
+  assert.match(tail, /\.dashboard-hero\{background:var\(--accent\)\}/);
+  assert.match(css, /--mono:"DM Mono",monospace/);
+  assert.match(css, /\.app-sidebar\{overflow-y:auto/);
+});
+
+test("resolveGameArtwork prioritizes Mystery Dungeon and Let's Go partners accurately", () => {
+  const start = app.indexOf("const GAME_ARTWORK_RULES =");
+  const end = app.indexOf("\nfunction pokemonArtworkURL", start);
+  const sandbox = {};
+  vm.runInNewContext(app.slice(start, end) + "\nthis.resolveGameArtwork=resolveGameArtwork;", sandbox);
+  assert.equal(sandbox.resolveGameArtwork("Pokémon Mystery Dungeon: Red Rescue Team", "Pokémon world").label, "Lucario");
+  assert.equal(sandbox.resolveGameArtwork("Pokémon Mystery Dungeon: Blue Rescue Team", "Pokémon world").label, "Lucario");
+  assert.equal(sandbox.resolveGameArtwork("Pokémon Mystery Dungeon: Let's Go! Stormy Adventure Squad", "Pokémon world").label, "Lucario");
+  assert.equal(sandbox.resolveGameArtwork("Pokémon: Let's Go, Eevee!", "Kanto").label, "Eevee");
+  assert.equal(sandbox.resolveGameArtwork("Pokémon: Let's Go, Pikachu!", "Kanto").label, "Pikachu");
+  assert.equal(sandbox.resolveGameArtwork("Pokémon Red & Blue", "Kanto").label, "Mewtwo");
+  assert.equal(sandbox.resolveGameArtwork("Pokémon Scarlet & Violet", "Paldea").label, "Koraidon + Miraidon");
+});
+
+test("Pokédex search matches hyphenated names with spaces and zero-padded Dex numbers", async () => {
+  const harness = loadDexTypeHarness();
+  harness.pokemonList = [
+    { name: "pikachu", id: 25 },
+    { name: "mr-mime", id: 122 },
+    { name: "ho-oh", id: 250 },
+    { name: "tapu-koko", id: 785 }
+  ];
+  harness.dexType = "fire";
+  harness.dexQuery = "ho oh";
+  const req1 = harness.loadDexType("fire");
+  harness.pending["/type/fire"]({
+    pokemon: [
+      { pokemon: { url: "https://pokeapi.co/api/v2/pokemon/25/" } },
+      { pokemon: { url: "https://pokeapi.co/api/v2/pokemon/250/" } }
+    ]
+  });
+  await req1;
+  assert.deepEqual(Array.from(harness.getState().dexFiltered, item => item.name), ["ho-oh"]);
+
+  harness.dexQuery = "#0025";
+  const req2 = harness.loadDexType("fire");
+  harness.pending["/type/fire"]({
+    pokemon: [
+      { pokemon: { url: "https://pokeapi.co/api/v2/pokemon/25/" } },
+      { pokemon: { url: "https://pokeapi.co/api/v2/pokemon/250/" } }
+    ]
+  });
+  await req2;
+  assert.deepEqual(Array.from(harness.getState().dexFiltered, item => item.name), ["pikachu"]);
+});
+
+test("Pokédex controls bind once, dialogs guard races, and region maps validate image URLs safely", () => {
+  assert.match(app, /let dexControlsBound=false;/);
+  assert.match(app, /let pokemonDialogRequestId=0;/);
+  assert.match(app, /if \(!dialog\.open\) dialog\.showModal\(\);/);
+  assert.match(app, /const imageUrl=safeHttpUrl\(region\.image\);/);
+  assert.match(app, /if\(image\) \{/);
+  assert.doesNotMatch(app, /onerror="this\.onerror=null/);
+});
+
+test("wishboard supports local removal, unique IDs, and links to official Nintendo Support", () => {
+  assert.match(app, /function removeRequest\(id\)/);
+  assert.match(app, /function createWishId\(\)/);
+  assert.match(html, /href="https:\/\/en-americas-support\.nintendo\.com\/"/);
+});
+
+test("README has clean headings without literal escaped newlines and documents regions.js", () => {
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /\\n\\n/);
+  assert.match(readme, /^## Official links$/m);
+  assert.match(readme, /regions\.js/);
+});
+
