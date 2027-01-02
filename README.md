@@ -115,7 +115,7 @@ Poke-Switch is not an emulator, game-hosting service, streaming service, downloa
 2. Add browser-level tests for API errors, cache expiry, search/filter behavior, and local-storage failure.
 3. Keep curated catalogue entries and third-party API data clearly distinguished, with source links and update dates.
 
-**Verification status:** static source/test inspection only; no test execution or browser end-to-end run was performed.
+**Verification status (2027-01-01):** `node --check assets/js/app.js`, `node --check data/catalogue.js`, `node --check data/regions.js`, and `node --test tests/site.test.cjs` executed and passing (42/42 tests), including local-only wishboard JSON export and clear controls.
 
 ---
 

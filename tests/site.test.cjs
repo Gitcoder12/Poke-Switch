@@ -528,3 +528,11 @@ test("README has clean headings without literal escaped newlines and documents r
   assert.match(readme, /regions\.js/);
 });
 
+test("wishboard exposes local-only JSON export and clear local data controls", () => {
+  assert.match(html, /id="export-wishboard"/);
+  assert.match(html, /id="reset-wishboard"/);
+  assert.match(app, /poke-switch-wishboard-local\.json/);
+  assert.match(app, /scope:"browser-local-only"/);
+  assert.match(app, /Cleared all local wishboard entries\./);
+});
+
