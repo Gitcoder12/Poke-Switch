@@ -829,6 +829,30 @@ function initRequests() {
       $("#copy-feedback").textContent=copied?"Message copied. Open Nintendo Support to send your feedback.":"Copy failed. Please select and copy the message manually.";
     }
   });
+  const exportBtn=$("#export-wishboard");
+  if (exportBtn) {
+    exportBtn.addEventListener("click",()=>{
+      const payload=JSON.stringify({exportedAt:new Date().toISOString(),scope:"browser-local-only",requests:sortedRequests(),votedIds:Array.from(votedRequests)},null,2);
+      const blob=new Blob([payload],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;link.download="poke-switch-wishboard-local.json";
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),500);
+      showToast("Exported your local PC wishboard JSON.");
+    });
+  }
+  const resetBtn=$("#reset-wishboard");
+  if (resetBtn) {
+    resetBtn.addEventListener("click",()=>{
+      requests=[];
+      votedRequests.clear();
+      saveRequests();
+      renderRequests();
+      $("#copy-feedback").textContent="Local browser wishboard cleared.";
+      showToast("Cleared all local wishboard entries.");
+    });
+  }
 }
 
 const VIEW_META = {
